@@ -214,6 +214,13 @@
     .meals .section-head { background: var(--meals); }
     .data .section-head { background: var(--data); }
 
+    .task-schedule { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px; }
+    .task-schedule label { min-width:0; display:grid; gap:3px; font-size:.78rem; color:var(--muted); }
+    .task-schedule input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+    .today .task { max-height:none; align-items:start; }
+    .today .task > .check { align-self:start; margin-top:6px; }
+    .meal-row { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:center; gap:6px; }
+    .meal-row.done input[data-action="meal-plan"] { text-decoration:line-through; opacity:var(--done-opacity); }
     .today-options { margin: -3px 2px 10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
     .task-clear { min-height:44px; padding:8px 12px; border:1px solid var(--button-border); border-radius:10px; background:var(--button-surface); color:var(--ink); font:inherit; font-size:.85rem; }
     .attention { margin:0 0 14px; padding:10px; border:1px solid var(--line); border-radius:12px; }
@@ -954,8 +961,8 @@
         month: blankChoices()
       },
       tasks: {
-        today: Array.from({ length: 10 }, (_, i) => ({ done: false, kind: i < 3 ? "select" : "text", value: "" })),
-        month: Array.from({ length: 15 }, () => ({ done: false, kind: "text", value: "", date: "", subtasks: Array.from({length: 3}, () => ({done: false, value: ""})) }))
+        today: Array.from({ length: 10 }, (_, i) => ({ done: false, kind: i < 3 ? "select" : "text", value: "", date: "", time: "" })),
+        month: Array.from({ length: 15 }, () => ({ done: false, kind: "text", value: "", date: "", time: "", subtasks: Array.from({length: 3}, () => ({done: false, value: ""})) }))
       },
       shopping: {
         stores: Array.from({ length: 6 }, (_, index) => blankStore(index)),
@@ -997,7 +1004,7 @@
         if (Array.isArray(candidate.tasks?.[id])) {
           fresh.tasks[id] = fresh.tasks[id].map((fallback, index) => {
             const task = candidate.tasks[id][index];
-            return task ? { ...fallback, done: Boolean(task.done), value: String(task.value ?? ""), ...(id === "month" ? {date: typeof task.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.date) ? task.date : "", subtasks: fallback.subtasks.map((sub, j) => ({done: Boolean(task.subtasks?.[j]?.done), value: String(task.subtasks?.[j]?.value ?? "")}))} : {}) } : fallback;
+            return task ? { ...fallback, done: Boolean(task.done), value: String(task.value ?? ""), date: typeof task.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.date) ? task.date : "", time: typeof task.time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(task.time) ? task.time : "", ...(id === "month" ? {subtasks: fallback.subtasks.map((sub, j) => ({done: Boolean(task.subtasks?.[j]?.done), value: String(task.subtasks?.[j]?.value ?? "")}))} : {}) } : fallback;
           });
         }
       }
@@ -1106,7 +1113,7 @@
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < firstDate || date > lastDate || !plan || typeof plan !== "object") continue;
             const dinner = String(plan.dinner ?? "").slice(0, 200);
             const prep = String(plan.prep ?? "").slice(0, 200);
-            if (dinner || prep) fresh.meals.plans[date] = { dinner, prep };
+            if (dinner || prep) fresh.meals.plans[date] = { dinner, prep, dinnerDone: Boolean(dinner && plan.dinnerDone), prepDone: Boolean(prep && plan.prepDone) };
           }
         }
       }
@@ -1284,7 +1291,7 @@
         <div class="task-body">
           ${day ? `<span class="day-label">${day}</span>` : ""}
           ${field}
-          ${id === "month" ? `<label class="congregation-date"><span>Date</span><input class="coming-date" type="date" data-action="congregation-date" data-index="${index}" value="${escapeHtml(task.date)}" aria-label="Date for Congregation task ${index+1}"></label>` : ""}
+          <div class="task-schedule">${["date","time"].map(field => `<label><span>${field === "date" ? "Date" : "Time"}</span><input class="coming-date" type="${field}" data-action="task-schedule" data-section="${id}" data-index="${index}" data-field="${field}" value="${escapeHtml(task[field])}" aria-label="${field} for ${section.title} task ${index+1}"></label>`).join("")}</div>
           ${id === "month" ? `<details class="congregation-subtasks"><summary>Subtasks</summary>${task.subtasks.map((sub, j) => `<label class="congregation-subtask"><input class="check" type="checkbox" data-action="subtask-done" data-index="${index}" data-sub="${j}" ${sub.done ? "checked" : ""} aria-label="Complete subtask ${j+1} of task ${index+1}"><input class="task-control" type="text" data-action="subtask-value" data-index="${index}" data-sub="${j}" value="${escapeHtml(sub.value)}" placeholder="Optional subtask ${j+1}" aria-label="Subtask ${j+1} of task ${index+1}"></label>`).join("")}</details>` : ""}
         </div>
       </div>`;
@@ -1334,6 +1341,8 @@
       </details>`;
     }
 
+    function refreshAttention() { const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
+
     function attentionMarkup() {
       const today = localDateKey(), end = dateKeyOffset(7);
       const items = [];
@@ -1341,15 +1350,20 @@
         if (!tabIsVisible(tab)) return;
         list.forEach((item, index) => {
           if (!item.done && item[field].trim() && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && item.date <= end)
-            items.push({text:item[field], date:item.date, tab, label, group, index});
+            items.push({text:item[field], date:item.date, time:item.time || "", tab, label, group, index});
         });
       };
+      collect(state.tasks.today, "today", "Today", "value", "");
+      collect(state.comingUp, "today", "Today · Coming Up", "text", "coming");
       collect(state.tasks.month, "month", "Congregation", "value", "");
       collect(state.spiritual.upcomingParts, "spiritual", "Spiritual · Upcoming Parts", "text", "upcoming");
       collect(state.spiritual.customActivities, "spiritual", "Spiritual · Custom Activities", "text", "custom");
-      items.sort((a,b) => a.date.localeCompare(b.date));
+      items.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      const now = new Date();
+      const overdue = item => item.date < today || (item.date === today && item.time && new Date(`${item.date}T${item.time}`) < now);
+      const timeLabel = item => item.time ? ", " + new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(`${item.date}T${item.time}`)) : "";
       if (!items.length) return "";
-      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${item.date < today ? "Overdue · " : item.date === today ? "Today · " : ""}${escapeHtml(shortDateLabel(item.date))}</span></button>`).join("")}</section>`;
+      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${overdue(item) ? "Overdue · " : item.date === today ? "Today · " : ""}${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></button>`).join("")}</section>`;
     }
 
     function sectionMarkup(section) {
@@ -1549,7 +1563,7 @@
     }
 
     function mealPlanFor(date) {
-      return state.meals.plans[date] || { dinner: "", prep: "" };
+      return state.meals.plans[date] || { dinner: "", prep: "", dinnerDone: false, prepDone: false };
     }
 
     function mealChoiceListMarkup(id, choices) {
@@ -1568,8 +1582,8 @@
         return `<div class="meal-day">
           <div class="meal-day-head"><strong>${escapeHtml(dayLabel)}</strong><span>${escapeHtml(dateLabel)}</span></div>
           <div class="meal-fields">
-            <label class="meal-field"><span>Dinner</span><input data-action="meal-plan" data-date="${key}" data-field="dinner" list="dinnerChoices" value="${escapeHtml(plan.dinner)}" maxlength="200" placeholder="What’s for dinner?"></label>
-            <label class="meal-field"><span>Prep</span><input data-action="meal-plan" data-date="${key}" data-field="prep" list="prepChoices" value="${escapeHtml(plan.prep)}" maxlength="200" placeholder="Optional prep"></label>
+            <div class="meal-row${plan.dinnerDone ? " done" : ""}"><input class="check" type="checkbox" data-action="meal-done" data-date="${key}" data-field="dinner" ${plan.dinnerDone ? "checked" : ""} aria-label="Complete Dinner for ${key}"><label class="meal-field"><span>Dinner</span><input data-action="meal-plan" data-date="${key}" data-field="dinner" list="dinnerChoices" value="${escapeHtml(plan.dinner)}" maxlength="200" placeholder="What’s for dinner?"></label></div>
+            <div class="meal-row${plan.prepDone ? " done" : ""}"><input class="check" type="checkbox" data-action="meal-done" data-date="${key}" data-field="prep" ${plan.prepDone ? "checked" : ""} aria-label="Complete Prep for ${key}"><label class="meal-field"><span>Prep</span><input data-action="meal-plan" data-date="${key}" data-field="prep" list="prepChoices" value="${escapeHtml(plan.prep)}" maxlength="200" placeholder="Optional prep"></label></div>
           </div>
         </div>`;
       }).join("");
@@ -1578,6 +1592,7 @@
         <p class="helper">A rolling dinner and prep chalkboard. Blank days are fine; past days simply fall away.</p>
         ${mealChoiceListMarkup("dinnerChoices", state.meals.dinnerChoices)}
         ${mealChoiceListMarkup("prepChoices", state.meals.prepChoices)}
+        <button type="button" class="task-clear" data-action="clear-meals-completed">Clear Completed</button>
         <div class="meal-list">${days}</div>
       </section>`;
     }
@@ -1780,12 +1795,21 @@
       const button = event.target.closest("button[data-action]");
       if (!button) return;
       const { action, store, mode, theme } = button.dataset;
+      if (action === "clear-meals-completed") {
+        const plans = Object.entries(state.meals.plans);
+        const count = plans.reduce((n,[,p]) => n + Number(Boolean(p.dinnerDone)) + Number(Boolean(p.prepDone)),0);
+        if (!count || !window.confirm(`Clear ${count} completed meal entries?`)) return;
+        for (const [date,p] of plans) { for (const field of ["dinner","prep"]) { if (p[field+"Done"]) { p[field]=""; p[field+"Done"]=false; } } if (!p.dinner && !p.prep) delete state.meals.plans[date]; }
+        save(); render(); return;
+      }
       if (action === "attention-open") {
         const tab = button.dataset.tab;
         if (!tabIsVisible(tab)) return;
         activeTab = tab;
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
-        render(); requestAnimationFrame(() => window.scrollTo({top:0, behavior:"smooth"})); return;
+        if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
+        const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
@@ -1903,6 +1927,7 @@
       const control = event.target;
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
       if (!action) return;
+      if (action === "meal-done") { const {date,field} = control.dataset; const plan = mealPlanFor(date); plan[field+"Done"] = Boolean(plan[field] && control.checked); control.checked = plan[field+"Done"]; if (plan.dinner || plan.prep) state.meals.plans[date] = plan; control.closest(".meal-row").classList.toggle("done",control.checked); save(); return; }
       if (action === "backup-restore") {
         const file = control.files?.[0];
         await restoreBackup(file);
@@ -1971,13 +1996,13 @@
         state.comingUp[index].done = control.checked;
         save();
         control.closest(".coming-item").classList.toggle("done", control.checked);
-        updateComingUpSummary();
+        updateComingUpSummary(); refreshAttention();
         return;
       }
       if (action === "coming-date") {
         state.comingUp[index].date = control.value;
         save();
-        updateComingUpSummary();
+        updateComingUpSummary(); refreshAttention();
         return;
       }
       if (action === "shopping-select") {
@@ -2028,7 +2053,7 @@
         render();
         return;
       }
-      if (action === "congregation-date") { state.tasks.month[index].date = control.value; save(); return; }
+      if (action === "task-schedule") { state.tasks[section][index][control.dataset.field] = control.value; save(); refreshAttention(); return; }
       if (action === "subtask-done" || action === "subtask-value") {
         const sub = state.tasks.month[index].subtasks[Number(control.dataset.sub)];
         if (action === "subtask-done") sub.done = control.checked; else sub.value = control.value;
@@ -2043,7 +2068,7 @@
       }
       if (action === "task-done") {
         state.tasks[section][index].done = control.checked;
-        save();
+        save(); refreshAttention();
         const row = control.closest(".task");
         row.classList.toggle("done", control.checked);
         if (section === "month" && state.hideCompletedCongregation && control.checked) { render(); return; }
@@ -2070,7 +2095,7 @@
       if (action === "subtask-value") { state.tasks.month[index].subtasks[Number(control.dataset.sub)].value = control.value; save(); }
       if (action === "task-value" && control.tagName === "INPUT") {
         state.tasks[section][index].value = control.value;
-        save();
+        save(); refreshAttention();
       }
       if (action === "choice") {
         state.choices[section][index] = control.value;
@@ -2102,7 +2127,7 @@
       if (action === "coming-text") {
         state.comingUp[index].text = control.value;
         save();
-        updateComingUpSummary();
+        updateComingUpSummary(); refreshAttention();
       }
       if (action === "spiritual-manual-text") {
         state.spiritual[list][index].text = control.value;
@@ -2114,6 +2139,7 @@
       }
       if (action === "meal-plan") {
         const plan = mealPlanFor(date);
+        if (plan[field] !== control.value) { plan[field+"Done"] = false; const row = control.closest(".meal-row"); row.classList.remove("done"); row.querySelector("[data-action=meal-done]").checked = false; }
         plan[field] = control.value;
         if (plan.dinner || plan.prep) state.meals.plans[date] = plan;
         else delete state.meals.plans[date];
@@ -2122,6 +2148,7 @@
     });
 
     render();
+    setInterval(() => { if (activeTab === "today" && document.visibilityState === "visible") refreshAttention(); }, 60000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && (activeTab === "spiritual" || activeTab === "meals")) render();
