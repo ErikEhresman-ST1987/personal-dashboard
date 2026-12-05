@@ -247,6 +247,8 @@
 
     .month .task { max-height: none; align-items: start; }
     .month .task > .check { align-self: start; margin-top: 6px; }
+    .congregation-date { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; align-items:center; margin-top:8px; color:var(--muted); font-size:.85rem; }
+    .congregation-date input { min-width:0; max-width:100%; box-sizing:border-box; }
     .congregation-subtasks summary { cursor:pointer; min-height:44px; line-height:44px; color:var(--muted); font-size:.85rem; }
     .congregation-subtask { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:center; gap:8px; margin-top:6px; }
     .congregation-subtask input:checked + input { text-decoration:line-through; }
@@ -945,7 +947,7 @@
       },
       tasks: {
         today: Array.from({ length: 10 }, (_, i) => ({ done: false, kind: i < 3 ? "select" : "text", value: "" })),
-        month: Array.from({ length: 15 }, () => ({ done: false, kind: "text", value: "", subtasks: Array.from({length: 3}, () => ({done: false, value: ""})) }))
+        month: Array.from({ length: 15 }, () => ({ done: false, kind: "text", value: "", date: "", subtasks: Array.from({length: 3}, () => ({done: false, value: ""})) }))
       },
       shopping: {
         stores: Array.from({ length: 6 }, (_, index) => blankStore(index)),
@@ -987,7 +989,7 @@
         if (Array.isArray(candidate.tasks?.[id])) {
           fresh.tasks[id] = fresh.tasks[id].map((fallback, index) => {
             const task = candidate.tasks[id][index];
-            return task ? { ...fallback, done: Boolean(task.done), value: String(task.value ?? ""), ...(id === "month" ? {subtasks: fallback.subtasks.map((sub, j) => ({done: Boolean(task.subtasks?.[j]?.done), value: String(task.subtasks?.[j]?.value ?? "")}))} : {}) } : fallback;
+            return task ? { ...fallback, done: Boolean(task.done), value: String(task.value ?? ""), ...(id === "month" ? {date: typeof task.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.date) ? task.date : "", subtasks: fallback.subtasks.map((sub, j) => ({done: Boolean(task.subtasks?.[j]?.done), value: String(task.subtasks?.[j]?.value ?? "")}))} : {}) } : fallback;
           });
         }
       }
@@ -1274,6 +1276,7 @@
         <div class="task-body">
           ${day ? `<span class="day-label">${day}</span>` : ""}
           ${field}
+          ${id === "month" ? `<label class="congregation-date"><span>Date</span><input class="coming-date" type="date" data-action="congregation-date" data-index="${index}" value="${escapeHtml(task.date)}" aria-label="Date for Congregation task ${index+1}"></label>` : ""}
           ${id === "month" ? `<details class="congregation-subtasks"><summary>Subtasks</summary>${task.subtasks.map((sub, j) => `<label class="congregation-subtask"><input class="check" type="checkbox" data-action="subtask-done" data-index="${index}" data-sub="${j}" ${sub.done ? "checked" : ""} aria-label="Complete subtask ${j+1} of task ${index+1}"><input class="task-control" type="text" data-action="subtask-value" data-index="${index}" data-sub="${j}" value="${escapeHtml(sub.value)}" placeholder="Optional subtask ${j+1}" aria-label="Subtask ${j+1} of task ${index+1}"></label>`).join("")}</details>` : ""}
         </div>
       </div>`;
@@ -1975,6 +1978,7 @@
         render();
         return;
       }
+      if (action === "congregation-date") { state.tasks.month[index].date = control.value; save(); return; }
       if (action === "subtask-done" || action === "subtask-value") {
         const sub = state.tasks.month[index].subtasks[Number(control.dataset.sub)];
         if (action === "subtask-done") sub.done = control.checked; else sub.value = control.value;
