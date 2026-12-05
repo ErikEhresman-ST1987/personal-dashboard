@@ -161,7 +161,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v27
+personal-dashboard-v28
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -276,3 +276,11 @@ Operator confirmed v26 date fields worked well. Instead of background alerts, th
 Clear Completed is available separately for Today main tasks, Coming Up, and Congregation. Count checked records, confirm destructive action, replace only checked records with deep clones of their original blank defaults, save and render. Congregation main checkbox alone determines eligibility, as explicitly approved: clearing removes description, date, all three subtasks and their checkbox states even if a subtask remains unchecked. Unchecked main records and their subtasks remain untouched. Fixed slot counts and positions are preserved. Existing Spiritual clearing controls are unchanged.
 
 Current handoff: cache v27; storage namespace personal-dashboard-v1 and backup format unchanged. No schema migration required for v27. Previous v26 dates are user-confirmed working; v27 source implementation is committed but device and regression verification remain pending. Test overdue, today, +7 days, +8 days, undated, completed, blank and hidden-source entries; source navigation and Spiritual group expansion; empty overview; cancellation and confirmed clearing in each of the three sections; checked parent with unchecked subtasks; preservation of incomplete entries and fixed positions; save/reopen, backup/restore, offline operation and theme readability. No background notification behavior is promised. Earlier history and verification gaps remain recorded above.
+
+### v28 — Main task schedules and meal completion
+
+Operator approved optional native date and time fields on all ten Today and fifteen Congregation main tasks; subtasks remain unchanged. Existing dates are preserved and missing schedule fields normalize to empty strings. Today attention now also collects Today main tasks and Coming Up, retaining Congregation and Spiritual sources, hidden-tab exclusion and the inclusive seven-calendar-day window. A date is required for attention; time alone is stored but does not trigger attention. Sort by date then time (untimed first); timed entries become overdue after their local scheduled time, untimed entries after their date. Refresh on Today edits, rendering, foreground return and once per minute while visible. Today links scroll to the relevant task or expand Coming Up. No system notifications.
+
+Meals now stores independent dinnerDone/prepDone booleans on each dated plan. Older plans default to unchecked. Checking requires a nonempty entry; editing resets its completion. Clear Completed confirms and clears only checked Dinner/Prep fields, preserving unchecked fields and reusable choices. The seven-day rolling window remains unchanged. Main task clearing also clears new schedule fields through existing blank defaults.
+
+Handoff: cache v28, storage key and backup format unchanged. v27 received positive operator feedback, but individual checklist results were not supplied. v28 device verification pending: date/time editing and clearing, attention updates on Today without tab switching, overdue time boundary, date-only entries, navigation, independent meal checks, clearing/cancellation, older backup compatibility, save/reopen, mobile layout and offline operation. No automated browser test performed.
