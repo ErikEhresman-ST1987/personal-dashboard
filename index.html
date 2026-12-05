@@ -1344,7 +1344,7 @@
     function refreshAttention() { const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
 
     function attentionMarkup() {
-      const today = localDateKey(), end = dateKeyOffset(7);
+      const today = localDateKey(), end = dateKeyOffset(14);
       const items = [];
       const collect = (list, tab, label, field, group) => {
         if (!tabIsVisible(tab)) return;
