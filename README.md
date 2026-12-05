@@ -17,6 +17,8 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 
 ### Today
 
+- Upcoming Attention shows incomplete dated Congregation and Spiritual entries due today, within the next seven local calendar days (inclusive), or overdue. Only visible source tabs are included; blank descriptions and undated entries are excluded. Entries open their source tab.
+- Clear Completed controls reset checked Today main tasks and, separately, checked Coming Up entries after confirmation.
 - Ten free-text task positions. Existing saved Today task values remain intact when upgrading.
 - **Hide completed** is on by default for the main Today list. Completed rows briefly show their checkmark and then close; turning the switch off reveals them in their original slots for review or unchecking.
 - Five dated **Coming Up** entries in a collapsible section beneath the main task list.
@@ -27,6 +29,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 ### Congregation
 
 - Fifteen free-text task positions, each with an optional date and three optional collapsible free-text subtasks. Dates apply only to main tasks; no reminders or automatic sorting.
+- Clear Completed resets checked main tasks, including their dates and all three subtasks, regardless of subtask checkbox states, after confirmation.
 - All completion checkboxes are independent. Hide Completed applies to main tasks only.
 - Existing Monthly task values and completion states are retained; no automatic reset.
 
@@ -158,7 +161,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v26
+personal-dashboard-v27
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -264,3 +267,12 @@ The original three stores, Monthly migration, independent subtask states, hidden
 ### v26 — Congregation dates
 
 Added a native optional date input below each main task description. Dates are stored on the existing month task records, normalized to blank for older saves, and included in JSON backups. Subtasks and checkbox behavior are unchanged. The operator explicitly excluded reminders. Device verification pending.
+
+
+### v27 — Upcoming Attention and completed-entry clearing
+
+Operator confirmed v26 date fields worked well. Instead of background alerts, the approved design is an offline Today overview of incomplete dated Congregation main tasks and Spiritual Upcoming Parts and Custom Activities. No notifications, server, calendar integration or additional persisted fields are needed. The overview derives from existing state, sorts by date (oldest first), labels overdue and today entries, and disappears when empty. It refreshes on rendering Today and returning to the visible app. The assistant chose to exclude hidden source tabs so every displayed entry has a usable navigation destination; hiding a tab does not delete its data. Spiritual links also expand the relevant group. The overview does not include Today Coming Up itself or Meals.
+
+Clear Completed is available separately for Today main tasks, Coming Up, and Congregation. Count checked records, confirm destructive action, replace only checked records with deep clones of their original blank defaults, save and render. Congregation main checkbox alone determines eligibility, as explicitly approved: clearing removes description, date, all three subtasks and their checkbox states even if a subtask remains unchecked. Unchecked main records and their subtasks remain untouched. Fixed slot counts and positions are preserved. Existing Spiritual clearing controls are unchanged.
+
+Current handoff: cache v27; storage namespace personal-dashboard-v1 and backup format unchanged. No schema migration required for v27. Previous v26 dates are user-confirmed working; v27 source implementation is committed but device and regression verification remain pending. Test overdue, today, +7 days, +8 days, undated, completed, blank and hidden-source entries; source navigation and Spiritual group expansion; empty overview; cancellation and confirmed clearing in each of the three sections; checked parent with unchecked subtasks; preservation of incomplete entries and fixed positions; save/reopen, backup/restore, offline operation and theme readability. No background notification behavior is promised. Earlier history and verification gaps remain recorded above.
