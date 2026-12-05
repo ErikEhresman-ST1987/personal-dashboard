@@ -214,7 +214,15 @@
     .meals .section-head { background: var(--meals); }
     .data .section-head { background: var(--data); }
 
-    .today-options { margin: -3px 2px 10px; }
+    .today-options { margin: -3px 2px 10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+    .task-clear { min-height:44px; padding:8px 12px; border:1px solid var(--button-border); border-radius:10px; background:var(--button-surface); color:var(--ink); font:inherit; font-size:.85rem; }
+    .attention { margin:0 0 14px; padding:10px; border:1px solid var(--line); border-radius:12px; }
+    .attention h3 { margin:0 0 6px; font-size:1rem; color:#a32424; }
+    .attention-item { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; width:100%; min-height:44px; text-align:left; padding:8px 4px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; overflow-wrap:anywhere; }
+    .attention-item span:first-child { flex:1 1 140px; min-width:0; }
+    .attention-item small { display:block; color:var(--muted); }
+    .attention-due { color:#a32424; font-size:.85rem; font-weight:700; }
+    :root[data-theme="dark"] .attention h3, :root[data-theme="dark"] .attention-due { color:#ff9999; }
     .task-list { display: grid; gap: 10px; }
 
     .task {
@@ -1313,6 +1321,7 @@
     function comingUpMarkup() {
       return `<details class="coming-up" data-coming-up${state.comingUpOpen ? " open" : ""}>
         <summary class="coming-up-head"><h3>Coming Up</h3><span id="comingUpSummary">${escapeHtml(comingUpSummary())}</span></summary>
+        <button type="button" class="task-clear" data-action="clear-coming-completed">Clear Completed</button>
         <div class="coming-list">
           ${state.comingUp.map((item, index) => `<div class="coming-item${item.done ? " done" : ""}">
             <input class="check" data-action="coming-done" data-index="${index}" type="checkbox" ${item.done ? "checked" : ""} aria-label="Mark Coming Up item ${index + 1} complete">
@@ -1325,14 +1334,34 @@
       </details>`;
     }
 
+    function attentionMarkup() {
+      const today = localDateKey(), end = dateKeyOffset(7);
+      const items = [];
+      const collect = (list, tab, label, field, group) => {
+        if (!tabIsVisible(tab)) return;
+        list.forEach((item, index) => {
+          if (!item.done && item[field].trim() && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && item.date <= end)
+            items.push({text:item[field], date:item.date, tab, label, group, index});
+        });
+      };
+      collect(state.tasks.month, "month", "Congregation", "value", "");
+      collect(state.spiritual.upcomingParts, "spiritual", "Spiritual · Upcoming Parts", "text", "upcoming");
+      collect(state.spiritual.customActivities, "spiritual", "Spiritual · Custom Activities", "text", "custom");
+      items.sort((a,b) => a.date.localeCompare(b.date));
+      if (!items.length) return "";
+      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${item.date < today ? "Overdue · " : item.date === today ? "Today · " : ""}${escapeHtml(shortDateLabel(item.date))}</span></button>`).join("")}</section>`;
+    }
+
     function sectionMarkup(section) {
       const tasks = state.tasks[section.id];
       const visibleTasks = tasks.map((task, index) => ({ task, index }))
         .filter(({ task }) => !(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) || !task.done);
       return `<section class="panel ${section.className}${activeTab === section.id ? " active" : ""}" data-panel="${section.id}">
         <div class="section-head"><h2>${section.title}</h2><span>${section.note}</span></div>
+        ${section.id === "today" ? `<div id="attentionHost">${attentionMarkup()}</div>` : ""}
         ${`<div class="today-options">
           <label class="toggle-control"><input data-action="${section.id === "today" ? "today-hide-completed" : "congregation-hide-completed"}" type="checkbox" ${(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) ? "checked" : ""}>Hide completed</label>
+          <button type="button" class="task-clear" data-action="clear-main-completed" data-section="${section.id}">Clear Completed</button>
         </div>`}
         <div class="task-list">${visibleTasks.map(({ task, index }) => taskMarkup(section, task, index)).join("")
           || `<p class="empty-state">All tasks are complete. Turn off Hide completed to review them.</p>`}</div>
@@ -1751,6 +1780,27 @@
       const button = event.target.closest("button[data-action]");
       if (!button) return;
       const { action, store, mode, theme } = button.dataset;
+      if (action === "attention-open") {
+        const tab = button.dataset.tab;
+        if (!tabIsVisible(tab)) return;
+        activeTab = tab;
+        if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
+        render(); requestAnimationFrame(() => window.scrollTo({top:0, behavior:"smooth"})); return;
+      }
+      if (action === "clear-main-completed" || action === "clear-coming-completed") {
+        const section = button.dataset.section;
+        const coming = action === "clear-coming-completed";
+        if (!coming && !["today","month"].includes(section)) return;
+        const list = coming ? state.comingUp : state.tasks[section];
+        const blank = coming ? defaults.comingUp : defaults.tasks[section];
+        const count = list.filter(item => item.done).length;
+        if (!count) { button.textContent = "Nothing completed"; setTimeout(() => { if (button.isConnected) button.textContent = "Clear Completed"; }, 1500); return; }
+        const label = coming ? "Coming Up" : section === "month" ? "Congregation (including dates and all subtasks)" : "Today";
+        if (!window.confirm(`Clear ${count} completed ${label} entries? This removes their contents and makes the slots reusable.`)) return;
+        const cleared = list.map((item,index) => item.done ? structuredClone(blank[index]) : item);
+        if (coming) state.comingUp = cleared; else state.tasks[section] = cleared;
+        save(); render(); return;
+      }
       if (action === "tab-move") {
         const index = state.tabOrder.indexOf(button.dataset.tab), next = index + Number(button.dataset.direction);
         if (index < 0 || next < 0 || next >= state.tabOrder.length) return;
@@ -2075,6 +2125,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && (activeTab === "spiritual" || activeTab === "meals")) render();
+      if (document.visibilityState === "visible" && activeTab === "today") { const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
     });
 
     if ("serviceWorker" in navigator) {
