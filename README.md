@@ -161,7 +161,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v28
+personal-dashboard-v29
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -284,3 +284,7 @@ Operator approved optional native date and time fields on all ten Today and fift
 Meals now stores independent dinnerDone/prepDone booleans on each dated plan. Older plans default to unchecked. Checking requires a nonempty entry; editing resets its completion. Clear Completed confirms and clears only checked Dinner/Prep fields, preserving unchecked fields and reusable choices. The seven-day rolling window remains unchanged. Main task clearing also clears new schedule fields through existing blank defaults.
 
 Handoff: cache v28, storage key and backup format unchanged. v27 received positive operator feedback, but individual checklist results were not supplied. v28 device verification pending: date/time editing and clearing, attention updates on Today without tab switching, overdue time boundary, date-only entries, navigation, independent meal checks, clearing/cancellation, older backup compatibility, save/reopen, mobile layout and offline operation. No automated browser test performed.
+
+### v29 — Two-week attention window
+
+Operator requested a 14-day lookahead instead of seven days. Upcoming Attention now includes incomplete qualifying entries through local today + 14 calendar days inclusive, plus overdue entries. This supersedes the seven-day attention window described in earlier history; the Meals rolling window remains seven days. No other behavior or data schema changes. Cache v29; device verification pending (day +14 included, day +15 excluded, overdue retained). Operator reported the v28 refinements were helpful; individual verification results were not supplied.
