@@ -26,7 +26,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 
 ### Congregation
 
-- Fifteen free-text task positions, each with three optional collapsible free-text subtasks.
+- Fifteen free-text task positions, each with an optional date and three optional collapsible free-text subtasks. Dates apply only to main tasks; no reminders or automatic sorting.
 - All completion checkboxes are independent. Hide Completed applies to main tasks only.
 - Existing Monthly task values and completion states are retained; no automatic reset.
 
@@ -158,7 +158,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v25
+personal-dashboard-v26
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -260,3 +260,7 @@ Current source and service-worker cache v25 were inspected for this documentatio
 Recent Activity records completion dates, not a historical observation of every missed day. Dates before the feature started cannot be reconstructed from older saves; an empty completion indicator is not proof of a missed activity. The native Meals datalist interface may vary by browser; consistent iOS selection behavior has not been established in the accessible record. The rolling Meals window currently discards plans outside the active date range; behavior after device-clock changes or restoring a differently dated backup has not been verified.
 
 The original three stores, Monthly migration, independent subtask states, hidden tab/store data preservation, v24 layout fix, v25 tab ordering, backup round trips and offline reopening should be included in future regression checks. The next meaningful verification is normal use of v25 on the installed PWA, especially reorder/hide/reveal, reopening, and backup/restore. No new application behavior is authorized by this documentation.
+
+### v26 — Congregation dates
+
+Added a native optional date input below each main task description. Dates are stored on the existing month task records, normalized to blank for older saves, and included in JSON backups. Subtasks and checkbox behavior are unchanged. The operator explicitly excluded reminders. Device verification pending.
