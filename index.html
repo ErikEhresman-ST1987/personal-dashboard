@@ -214,7 +214,7 @@
     .meals .section-head { background: var(--meals); }
     .data .section-head { background: var(--data); }
 
-    .recurring-item { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+    .planner-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:12px; } .planner-track {position:relative;height:120px;border:1px solid var(--line);border-radius:8px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24%,var(--line) 24%,var(--line) 25%); } .planner-block {position:absolute;left:8%;right:8%;opacity:.75;border-radius:3px;} .planner-link {display:block;width:100%;text-align:left;margin-top:6px;} .recurring-item { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
     .recurring-item > label { display:grid; gap:4px; }
     .recurring-item input:not([type=checkbox]), .recurring-item select { width:100%; min-width:0; box-sizing:border-box; }
     .recurring-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
@@ -924,6 +924,7 @@
       <button class="tab" data-tab="meals" aria-selected="false">Meals</button>
       <button class="tab" data-tab="recurring" aria-selected="false">Recurring</button>
       <button class="tab" data-tab="exercise" aria-selected="false">Exercise</button>
+      <button class="tab" data-tab="planner" aria-selected="false">Afternoon</button>
       <button class="tab" data-tab="data" aria-selected="false">Data</button>
     </nav>
 
@@ -947,7 +948,7 @@
       { id: "shopping", label: "Shopping" },
       { id: "spiritual", label: "Spiritual" },
       { id: "meals", label: "Meals" },
-      { id: "recurring", label: "Recurring" }, {id:"exercise",label:"Exercise"}
+      { id: "recurring", label: "Recurring" }, {id:"exercise",label:"Exercise"}, {id:"planner",label:"Afternoon"}
     ];
 
     const blankChoices = () => Array(15).fill("");
@@ -1388,6 +1389,7 @@
       collect(state.tasks.month, "month", "Congregation", "value", "");
       collect(state.spiritual.upcomingParts, "spiritual", "Spiritual · Upcoming Parts", "text", "upcoming");
       collect(state.spiritual.customActivities, "spiritual", "Spiritual · Custom Activities", "text", "custom");
+      if(tabIsVisible("exercise")) for(let offset=0;offset<=14;offset++){const date=dateKeyOffset(offset);for(const x of scheduledItems(date))if(x.tab==="exercise")items.push({...x,label:"Exercise"});}
       items.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
       const now = new Date();
       const overdue = item => item.date < today || (item.date === today && item.time && new Date(`${item.date}T${item.time}`) < now);
@@ -1796,7 +1798,27 @@
       const today=localDateKey(),start=weekStart(),end=dateKeyOffset(6,new Date(start+"T12:00:00"));
       return `<section><h2>Exercise</h2><p>Weekly routines and daily completion</p><button class="task-clear" data-action="exercise-add">Add routine</button>${state.exercise.map((r,i)=>{const h=exerciseRecord(r,today), count=r.history.filter(h=>h.completed&&h.date>=start&&h.date<=end).length;return `<div class="recurring-item" id="exercise-${i}"><label>Routine<input data-action="exercise-edit" data-index="${i}" data-field="name" value="${escapeHtml(r.name)}"></label><p>${count} / ${r.days.length||r.frequency} sessions this week</p><div class="task-schedule"><label>Sessions per week<input type="number" min="1" max="7" data-action="exercise-edit" data-index="${i}" data-field="frequency" value="${r.frequency}"></label><label>Time<input type="time" data-action="exercise-edit" data-index="${i}" data-field="time" value="${escapeHtml(r.time)}"></label><label>Duration<select data-action="exercise-edit" data-index="${i}" data-field="duration"><option value="0">Not set</option>${scheduleDurations.map(n=>`<option value="${n}" ${r.duration===n?"selected":""}>${n} min</option>`).join("")}</select></label></div><p>Scheduled days (none = flexible)</p><div class="recurring-actions">${["Su","M","T","W","Th","F","Sa"].map((d,j)=>`<label><input type="checkbox" data-action="exercise-day" data-index="${i}" data-day="${j}" ${r.days.includes(j)?"checked":""}>${d}</label>`).join("")}</div><p>Exercises and targets (e.g. Push-ups — 3 × 10)</p>${r.exercises.map((e,j)=>`<div class="recurring-actions"><input type="checkbox" aria-label="Complete exercise" data-action="exercise-check" data-index="${i}" data-sub="${j}" ${h?.checks[j]?"checked":""}><input data-action="exercise-target" data-index="${i}" data-sub="${j}" value="${escapeHtml(e)}"></div>`).join("")}<button class="task-clear" data-action="exercise-target-add" data-index="${i}">Add exercise</button><p><label><input type="checkbox" data-action="exercise-complete" data-index="${i}" ${h?.completed?"checked":""}> Complete today's session</label></p><details><summary>History</summary>${r.history.filter(h=>h.completed).slice().reverse().map(h=>`<p>${escapeHtml(h.date)} — ${escapeHtml(h.targets.join(", "))}</p>`).join("")||"No completed sessions"}</details></div>`}).join("")}</section>`;
     }
+    let plannerOffset=0;
+    function scheduledItems(date) {
+      const items=[];
+      const add=(item,text,tab,group,index)=>{if(tabIsVisible(tab)&&text?.trim()&&!item.done)items.push({...scheduleFields(item),text,tab,group,index,date});};
+      for(const [list,tab,group,field] of [[state.tasks.today,"today","","value"],[state.comingUp,"today","coming","text"],[state.tasks.month,"month","","value"],[state.spiritual.upcomingParts,"spiritual","upcoming","text"],[state.spiritual.customActivities,"spiritual","custom","text"]])list.forEach((x,i)=>{if(x.date===date)add(x,x[field],tab,group,i);});
+      state.recurring.forEach((x,i)=>{if(!validRecurringDate(x.date)||!x.text.trim()||x.date>date)return;let d=x.date;if(x.repeat==="weekly"){const diff=(Date.parse(date+"T00:00:00Z")-Date.parse(d+"T00:00:00Z"))/86400000;if(diff%7===0)add(x,x.text,"recurring","",i);}else {const target=new Date(date+"T12:00:00");const last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();if(target.getDate()===Math.min(x.anchor||Number(d.slice(-2)),last))add(x,x.text,"recurring","",i);}});
+      const day=new Date(date+"T12:00:00").getDay();state.exercise.forEach((x,i)=>{if(x.days.includes(day)&&!exerciseRecord(x,date)?.completed)add(x,x.name,"exercise","",i);});
+      return items;
+    }
+    function plannerIntervals(items) {
+      const blocks=items.filter(x=>x.time).map(x=>{const [h,m]=x.time.split(":").map(Number);const start=h*60+m;return {...x,start,end:start+x.duration};}).filter(x=>x.duration?x.start<990&&x.end>750:x.start>=750&&x.start<990).sort((a,b)=>a.start-b.start);
+      const spans=blocks.filter(x=>x.duration).map(x=>[Math.max(750,x.start),Math.min(990,x.end)]);let occupied=0,last=750;for(const [a,b] of spans){occupied+=Math.max(0,b-Math.max(a,last));last=Math.max(last,b);}
+      return {blocks,occupied,conflict:spans.some((x,i)=>spans.slice(0,i).some(y=>y[1]>x[0]&&y[0]<x[1]))};
+    }
+    function plannerMarkup(){
+      const monday=new Date(weekStart()+"T12:00:00");const dates=[1,3].map(d=>dateKeyOffset(d+plannerOffset*7,monday));const colors=["#36835b","#9b7135","#357da1","#7954a5","#b45151","#687c36","#777777"];
+      const panels=dates.map(date=>{const items=scheduledItems(date),p=plannerIntervals(items);return `<div class="recurring-item"><h3>${shortDateLabel(date)} · ${date===dates[0]?"Tuesday":"Thursday"}</h3><p>12:30–4:30 PM · ${240-p.occupied} min available${p.conflict?" · Overlap detected":""}</p><div class="planner-track">${p.blocks.map(x=>`<div class="planner-block" style="top:${(Math.max(750,x.start)-750)/240*100}%;height:${Math.max(2,(Math.min(990,x.end)-Math.max(750,x.start))/240*100)}%;background:${colors[scheduleCategories.indexOf(x.category)]}"></div>`).join("")}</div>${p.blocks.map(x=>`<button class="task-clear planner-link" style="border-left:6px solid ${colors[scheduleCategories.indexOf(x.category)]}" data-action="attention-open" data-tab="${x.tab}" data-group="${x.group}" data-index="${x.index}">${escapeHtml(x.time)} · ${escapeHtml(x.text)} · ${x.duration?x.duration+" min":"No duration"} · ${x.category}</button>`).join("")||"<p>No timed activities</p>"}${items.filter(x=>!x.time).length?`<p>${items.filter(x=>!x.time).length} untimed activities (not blocking time)</p>`:""}</div>`;});
+      return `<section><h2>Afternoon Planner</h2><div class="recurring-actions"><button class="task-clear" data-action="planner-prev">Previous</button><button class="task-clear" data-action="planner-current">This week</button><button class="task-clear" data-action="planner-next">Next</button></div><div class="planner-grid">${panels.join("")}</div></section>`;
+    }
     function activePanelMarkup() {
+      if(activeTab==="planner")return plannerMarkup();
       if(activeTab==="exercise")return exerciseMarkup();
       if (activeTab === "recurring") return recurringMarkup();
       const section = sections.find(item => item.id === activeTab);
@@ -1855,6 +1877,7 @@
         for (const [date,p] of plans) { for (const field of ["dinner","prep"]) { if (p[field+"Done"]) { p[field]=""; p[field+"Done"]=false; } } if (!p.dinner && !p.prep) delete state.meals.plans[date]; }
         save(); render(); return;
       }
+      if(action.startsWith("planner-")){plannerOffset=action==="planner-current"?0:plannerOffset+(action==="planner-prev"?-1:1);render();return;}
       if(action==="exercise-add"){state.exercise.push({name:"",frequency:3,days:[],time:"",duration:0,category:"Exercise",exercises:[],history:[]});save();render();return;}
       if(action==="exercise-target-add"){state.exercise[button.dataset.index].exercises.push("");save();render();return;}
       if (action === "recurring-delete") { const i=Number(button.dataset.index); if (!window.confirm("Clear this recurring task?")) return; state.recurring[i]=blankRecurring(); save(); render(); return; }
@@ -1865,7 +1888,7 @@
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
         if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
         const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
-        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : tab === "recurring" ? document.getElementById("recurring-"+targetIndex) : null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
