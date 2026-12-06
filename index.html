@@ -228,6 +228,7 @@
     .attention-item { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; width:100%; min-height:44px; text-align:left; padding:8px 4px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; overflow-wrap:anywhere; }
     .attention-item span:first-child { flex:1 1 140px; min-width:0; }
     .attention-item small { display:block; color:var(--muted); }
+    .attention-weekday { font-weight:900; color:var(--ink); }
     .attention-due { color:#a32424; font-size:.85rem; font-weight:700; }
     :root[data-theme="dark"] .attention h3, :root[data-theme="dark"] .attention-due { color:#ff9999; }
     .task-list { display: grid; gap: 10px; }
@@ -1363,7 +1364,7 @@
       const overdue = item => item.date < today || (item.date === today && item.time && new Date(`${item.date}T${item.time}`) < now);
       const timeLabel = item => item.time ? ", " + new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(`${item.date}T${item.time}`)) : "";
       if (!items.length) return "";
-      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${overdue(item) ? "Overdue · " : item.date === today ? "Today · " : ""}${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></button>`).join("")}</section>`;
+      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${overdue(item) ? "Overdue · " : item.date === today ? "Today · " : ""}<strong class="attention-weekday">${["SU","M","T","W","TH","F","SA"][new Date(item.date+"T12:00:00").getDay()]}</strong> · ${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></button>`).join("")}</section>`;
     }
 
     function sectionMarkup(section) {
