@@ -298,3 +298,14 @@ Status: v29 remains the implemented baseline; operator responded positively to t
 ### v29.1 — Attention weekday indicators
 
 Added bold local weekday abbreviations M, T, W, TH, F, SA, SU before attention dates. All currently implemented sources use the shared renderer. No schema or scheduling changes. Cache v29.1; device verification pending. Recurring v30 remains design-only in this repository as of this change. Afternoon Planner is a brainstorming proposal, not approved or implemented.
+
+### Approved development roadmap — scheduling, exercise and afternoon planning
+
+Operator approved the following direction, subject to refinement through real use. v29.1 weekday indicators are committed; device verification remains pending. v30 Recurring remains implementation pending.
+
+- v30: implement previously approved Recurring tab.
+- v31: add optional estimated duration and category to schedulable activities; preserve existing data. Categories: Exercise, Domestic, Errands, Congregation, Appointment, Personal, Other. Untimed activities do not occupy timeline blocks; timed activities without duration appear as markers and do not claim available time.
+- v32: Exercise tab with weekly progress overview, configurable routines, daily/weekly/multiple-times-weekly frequency, selected weekdays or flexible weekly targets, optional scheduled time and estimated duration, individual exercises and targets (sets/reps/distance/duration), exercise/session completion and history. Scheduled sessions feed Upcoming Attention and Afternoon Planner; flexible unscheduled goals remain in Exercise. Preserve history when routine targets change.
+- v33: Afternoon Planner is a derived view, not a separate task-entry system. Tuesday and Thursday 12:30–4:30 PM local time, eight hours total weekly. Collect scheduled activities from Today, Coming Up, Congregation, Spiritual, Recurring and Exercise. Color-coded categories, available time, conflict detection, source navigation, previous/current/next week, side-by-side on larger screens and day selector on small screens. No duplicate task entry. Recurrence projections and completed-session handling require explicit verification. Calculate occupied time from union of clipped time intervals, not sum of overlapping blocks.
+
+All increments retain offline/local ownership, existing backup compatibility, configurable tab visibility/order, and mobile-first design. Verify each increment independently before proceeding. This is an approved direction, not a claim of implementation; no app code or cache changes in this documentation update.
