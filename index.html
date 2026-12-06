@@ -220,6 +220,7 @@
     .recurring-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
     .task-schedule { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px; }
     .task-schedule label { min-width:0; display:grid; gap:3px; font-size:.78rem; color:var(--muted); }
+    .task-schedule select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
     .task-schedule input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
     .today .task { max-height:none; align-items:start; }
     .today .task > .check { align-self:start; margin-top:6px; }
@@ -960,6 +961,9 @@
     const blankDatedEntries = () => Array.from({ length: 2 }, () => ({ done: false, text: "", date: "" }));
     const blankMealChoices = () => Array(15).fill("");
     const blankRecurring = () => ({text:"",date:"",time:"",repeat:"weekly",anchor:0});
+    const scheduleCategories = ["Exercise","Domestic","Errands","Congregation","Appointment","Personal","Other"];
+    const scheduleDurations = [15,30,45,60,90,120,180,240];
+    function scheduleFields(item, fallback="Other") { return {duration:scheduleDurations.includes(Number(item?.duration))?Number(item.duration):0,category:scheduleCategories.includes(item?.category)?item.category:fallback,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item?.time||"")?item.time:""}; }
     const defaults = {
       recurring: Array.from({length:15}, blankRecurring),
       theme: "green",
@@ -1139,6 +1143,7 @@
           }
         }
       }
+      for (const [dest,src,category] of [[fresh.tasks.today,candidate.tasks?.today,"Other"],[fresh.tasks.month,candidate.tasks?.month,"Congregation"],[fresh.comingUp,candidate.comingUp,"Other"],[fresh.spiritual.upcomingParts,candidate.spiritual?.upcomingParts,"Congregation"],[fresh.spiritual.customActivities,candidate.spiritual?.customActivities,"Congregation"],[fresh.recurring,candidate.recurring,"Other"]]) dest.forEach((item,i)=>Object.assign(item,scheduleFields(src?.[i],category)));
       return fresh;
     }
 
@@ -1290,6 +1295,11 @@
       }
     }
 
+    function scheduleList(key) { return key==="today"||key==="month"?state.tasks[key]:key==="coming"?state.comingUp:key==="recurring"?state.recurring:state.spiritual[key]; }
+    function scheduleControls(item,key,i,includeTime=false) {
+      const data=`data-action="schedule-extra" data-list="${key}" data-index="${i}"`;
+      return `<div class="task-schedule">${includeTime?`<label>Time<input type="time" class="coming-date" ${data} data-field="time" value="${escapeHtml(item.time||"")}"></label>`:""}<label>Duration<select ${data} data-field="duration"><option value="0">Not set</option>${scheduleDurations.map(n=>`<option value="${n}" ${item.duration===n?"selected":""}>${n} min</option>`).join("")}</select></label><label>Category<select ${data} data-field="category">${scheduleCategories.map(c=>`<option ${c===(item.category|| (["month","upcomingParts","customActivities"].includes(key)?"Congregation":"Other"))?"selected":""}>${c}</option>`).join("")}</select></label></div>`;
+    }
     function taskMarkup(section, task, index) {
       const id = section.id;
       const day = section.days?.[index];
@@ -1306,6 +1316,7 @@
           ${day ? `<span class="day-label">${day}</span>` : ""}
           ${field}
           <div class="task-schedule">${["date","time"].map(field => `<label><span>${field === "date" ? "Date" : "Time"}</span><input class="coming-date" type="${field}" data-action="task-schedule" data-section="${id}" data-index="${index}" data-field="${field}" value="${escapeHtml(task[field])}" aria-label="${field} for ${section.title} task ${index+1}"></label>`).join("")}</div>
+          ${scheduleControls(task,id,index)}
           ${id === "month" ? `<details class="congregation-subtasks"><summary>Subtasks</summary>${task.subtasks.map((sub, j) => `<label class="congregation-subtask"><input class="check" type="checkbox" data-action="subtask-done" data-index="${index}" data-sub="${j}" ${sub.done ? "checked" : ""} aria-label="Complete subtask ${j+1} of task ${index+1}"><input class="task-control" type="text" data-action="subtask-value" data-index="${index}" data-sub="${j}" value="${escapeHtml(sub.value)}" placeholder="Optional subtask ${j+1}" aria-label="Subtask ${j+1} of task ${index+1}"></label>`).join("")}</details>` : ""}
         </div>
       </div>`;
@@ -1349,6 +1360,7 @@
             <div class="coming-fields">
               <input class="coming-text" data-action="coming-text" data-index="${index}" type="text" value="${escapeHtml(item.text)}" maxlength="200" placeholder="What’s coming up?" aria-label="Coming Up item ${index + 1}">
               <input class="coming-date" data-action="coming-date" data-index="${index}" type="date" value="${escapeHtml(item.date)}" aria-label="Due date for Coming Up item ${index + 1}">
+              ${scheduleControls(item,"coming",index,true)}
             </div>
           </div>`).join("")}
         </div>
@@ -1505,6 +1517,7 @@
         <div class="spiritual-fields">
           <input class="spiritual-text" data-action="spiritual-manual-text" data-list="${list}" data-index="${index}" type="text" value="${escapeHtml(item.text)}" maxlength="200" placeholder="${label}" aria-label="${label} ${index + 1}">
           <input class="spiritual-date" data-action="spiritual-manual-date" data-list="${list}" data-index="${index}" type="date" value="${escapeHtml(item.date)}" aria-label="Date for ${label} ${index + 1}">
+          ${scheduleControls(item,list,index,true)}
         </div>
       </div>`).join("");
     }
@@ -1772,7 +1785,7 @@
       return localDateKey(next);
     }
     function recurringMarkup() {
-      return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item" id="recurring-${i}"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div><div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
+      return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item" id="recurring-${i}"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div>${scheduleControls(item,"recurring",i)}<div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
     }
     function activePanelMarkup() {
       if (activeTab === "recurring") return recurringMarkup();
@@ -1958,6 +1971,7 @@
       const control = event.target;
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
       if (!action) return;
+      if (action === "schedule-extra") { const item=scheduleList(control.dataset.list)[index], field=control.dataset.field; item[field]=field==="duration"?Number(control.value):control.value; save(); refreshAttention(); return; }
       if (action === "recurring-edit") {
         const item=state.recurring[index], field=control.dataset.field;
         item[field]=control.value;
