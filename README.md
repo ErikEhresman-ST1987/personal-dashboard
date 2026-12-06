@@ -313,3 +313,7 @@ All increments retain offline/local ownership, existing backup compatibility, co
 ### v30 — Recurring implementation
 
 Implemented 15 recurring slots, optional time, weekly/monthly repeat, confirmed completion advancing one interval (including overdue occurrences), confirmed clear, monthly day anchor retained through short months; explicit date or repeat edits reset anchor. Integrated next outstanding occurrence into 14-day attention with source navigation, existing tab settings and normalized local/backup state. Storage key and backup format unchanged. Both inline scripts parsed and eight date checks passed (weekly/year rollover, short months, anchor restoration, leap year and invalid date). Browser/device, backup restore and offline verification pending. Supersedes earlier v30 pending status. Next increment after acceptance: v31 scheduling durations and categories.
+
+### v31–v33 combined update
+
+v30 accepted. v31 optional time/duration/category fields; v32 exercise routines, weekday or flexible weekly targets, daily completion and historical target snapshots; v33 derived Tuesday/Thursday afternoon planner, recurrence projection, clipped union of occupied intervals and overlap warning, week navigation and source links. Exercise targets are free text; one session per routine per date. Mobile layout stacks both days. Existing storage key and backup version retained. Syntax, five interval cases and migration/roundtrip checks passed; device, offline and restore tests pending.
