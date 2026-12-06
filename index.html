@@ -214,6 +214,10 @@
     .meals .section-head { background: var(--meals); }
     .data .section-head { background: var(--data); }
 
+    .recurring-item { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+    .recurring-item > label { display:grid; gap:4px; }
+    .recurring-item input:not([type=checkbox]), .recurring-item select { width:100%; min-width:0; box-sizing:border-box; }
+    .recurring-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
     .task-schedule { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px; }
     .task-schedule label { min-width:0; display:grid; gap:3px; font-size:.78rem; color:var(--muted); }
     .task-schedule input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
@@ -917,6 +921,7 @@
       <button class="tab" data-tab="shopping" aria-selected="false">Shopping</button>
       <button class="tab" data-tab="spiritual" aria-selected="false">Spiritual</button>
       <button class="tab" data-tab="meals" aria-selected="false">Meals</button>
+      <button class="tab" data-tab="recurring" aria-selected="false">Recurring</button>
       <button class="tab" data-tab="data" aria-selected="false">Data</button>
     </nav>
 
@@ -939,7 +944,8 @@
       { id: "month", label: "Congregation" },
       { id: "shopping", label: "Shopping" },
       { id: "spiritual", label: "Spiritual" },
-      { id: "meals", label: "Meals" }
+      { id: "meals", label: "Meals" },
+      { id: "recurring", label: "Recurring" }
     ];
 
     const blankChoices = () => Array(15).fill("");
@@ -953,7 +959,9 @@
     });
     const blankDatedEntries = () => Array.from({ length: 2 }, () => ({ done: false, text: "", date: "" }));
     const blankMealChoices = () => Array(15).fill("");
+    const blankRecurring = () => ({text:"",date:"",time:"",repeat:"weekly",anchor:0});
     const defaults = {
+      recurring: Array.from({length:15}, blankRecurring),
       theme: "green",
       hideCompletedToday: true,
       hideCompletedCongregation: true,
@@ -994,6 +1002,11 @@
       const fresh = structuredClone(defaults);
       if (!candidate || typeof candidate !== "object") return fresh;
       if (VALID_THEMES.includes(candidate.theme)) fresh.theme = candidate.theme;
+      if (Array.isArray(candidate.recurring)) fresh.recurring = fresh.recurring.map((blank,i) => {
+        const item = candidate.recurring[i]; if (!item || typeof item !== "object") return blank;
+        const date = validRecurringDate(item.date) ? item.date : "";
+        return {text:String(item.text ?? ""),date,time:typeof item.time==="string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.time) ? item.time : "",repeat:item.repeat === "monthly" ? "monthly" : "weekly",anchor:date ? (Number.isInteger(item.anchor) && item.anchor >= 1 && item.anchor <= 31 ? item.anchor : Number(date.slice(-2))) : 0};
+      });
       if (typeof candidate.hideCompletedToday === "boolean") fresh.hideCompletedToday = candidate.hideCompletedToday;
       if (typeof candidate.hideCompletedCongregation === "boolean") fresh.hideCompletedCongregation = candidate.hideCompletedCongregation;
       for (const section of sections) {
@@ -1354,6 +1367,7 @@
             items.push({text:item[field], date:item.date, time:item.time || "", tab, label, group, index});
         });
       };
+      collect(state.recurring, "recurring", "Recurring", "text", "");
       collect(state.tasks.today, "today", "Today", "value", "");
       collect(state.comingUp, "today", "Today · Coming Up", "text", "coming");
       collect(state.tasks.month, "month", "Congregation", "value", "");
@@ -1746,7 +1760,22 @@
       activeTab = state.tabOrder.find(id => state.visibleTabs[id]) || "data";
     }
 
+    function validRecurringDate(value) {
+      return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && localDateKey(new Date(value+"T12:00:00")) === value;
+    }
+    function nextRecurringDate(item) {
+      const d = new Date(item.date+"T12:00:00");
+      if (item.repeat === "weekly") return dateKeyOffset(7,d);
+      const next = new Date(d.getFullYear(),d.getMonth()+1,1,12);
+      const last = new Date(next.getFullYear(),next.getMonth()+1,0,12).getDate();
+      next.setDate(Math.min(item.anchor || d.getDate(),last));
+      return localDateKey(next);
+    }
+    function recurringMarkup() {
+      return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item" id="recurring-${i}"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div><div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
+    }
     function activePanelMarkup() {
+      if (activeTab === "recurring") return recurringMarkup();
       const section = sections.find(item => item.id === activeTab);
       if (section) return sectionMarkup(section);
       if (activeTab === "shopping") return shoppingMarkup();
@@ -1803,6 +1832,7 @@
         for (const [date,p] of plans) { for (const field of ["dinner","prep"]) { if (p[field+"Done"]) { p[field]=""; p[field+"Done"]=false; } } if (!p.dinner && !p.prep) delete state.meals.plans[date]; }
         save(); render(); return;
       }
+      if (action === "recurring-delete") { const i=Number(button.dataset.index); if (!window.confirm("Clear this recurring task?")) return; state.recurring[i]=blankRecurring(); save(); render(); return; }
       if (action === "attention-open") {
         const tab = button.dataset.tab;
         if (!tabIsVisible(tab)) return;
@@ -1810,7 +1840,7 @@
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
         if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
         const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
-        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : tab === "recurring" ? document.getElementById("recurring-"+targetIndex) : null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
@@ -1928,6 +1958,19 @@
       const control = event.target;
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
       if (!action) return;
+      if (action === "recurring-edit") {
+        const item=state.recurring[index], field=control.dataset.field;
+        item[field]=control.value;
+        if (field==="date" || field==="repeat") item.anchor=item.date ? Number(item.date.slice(-2)) : 0;
+        save(); return;
+      }
+      if (action === "recurring-complete") {
+        const item=state.recurring[index]; control.checked=false;
+        if (!item.text.trim() || !validRecurringDate(item.date)) { window.alert("Enter a task and valid date first."); return; }
+        const next=nextRecurringDate(item);
+        if (!window.confirm("Complete this occurrence and advance to "+next+"?")) return;
+        item.date=next; save(); render(); return;
+      }
       if (action === "meal-done") { const {date,field} = control.dataset; const plan = mealPlanFor(date); plan[field+"Done"] = Boolean(plan[field] && control.checked); control.checked = plan[field+"Done"]; if (plan.dinner || plan.prep) state.meals.plans[date] = plan; control.closest(".meal-row").classList.toggle("done",control.checked); save(); return; }
       if (action === "backup-restore") {
         const file = control.files?.[0];
@@ -2093,6 +2136,7 @@
     main.addEventListener("input", event => {
       const control = event.target;
       const { action, section, index, store, list, date, field } = control.dataset;
+      if (action === "recurring-text") { state.recurring[index].text=control.value; save(); return; }
       if (action === "subtask-value") { state.tasks.month[index].subtasks[Number(control.dataset.sub)].value = control.value; save(); }
       if (action === "task-value" && control.tagName === "INPUT") {
         state.tasks[section][index].value = control.value;
