@@ -932,6 +932,7 @@
   </div>
 
   <script>
+    const APP_VERSION = "v34.2";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1676,7 +1677,7 @@
     function dataMarkup() {
       const visibleTabCount = configurableTabs.filter(tab => state.visibleTabs[tab.id]).length;
       return `<section class="panel data${activeTab === "data" ? " active" : ""}" data-panel="data">
-        <div class="section-head"><h2>Data</h2><span>Lists, activity, and backup</span></div>
+        <div class="section-head"><h2>Data</h2><span>Version ${APP_VERSION}</span></div>
         <p class="helper">Maintain reusable choices, review recent daily activity, and manage local dashboard data.</p>
         <div class="data-groups">
           <details class="data-group backup-data">
