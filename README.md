@@ -317,3 +317,9 @@ Implemented 15 recurring slots, optional time, weekly/monthly repeat, confirmed 
 ### v31–v33 combined update
 
 v30 accepted. v31 optional time/duration/category fields; v32 exercise routines, weekday or flexible weekly targets, daily completion and historical target snapshots; v33 derived Tuesday/Thursday afternoon planner, recurrence projection, clipped union of occupied intervals and overlap warning, week navigation and source links. Exercise targets are free text; one session per routine per date. Mobile layout stacks both days. Existing storage key and backup version retained. Syntax, five interval cases and migration/roundtrip checks passed; device, offline and restore tests pending.
+
+### v33.1 — Afternoon Planner readability and available time
+
+User confirmed v33 loaded successfully, existing data was preserved, and initial functionality worked. During real-use testing, the user requested 12-hour time and visually distinct unscheduled periods. v33.1 implements explicit AM/PM start/end labels and chronological available-time rows with teal shading and dashed borders, also represented in the timeline. Available periods are derived from the complement of the union of duration-bearing activities clipped to 12:30–4:30 PM. Overlapping activities do not double-count occupied time; activities without duration remain markers and do not consume available minutes. No storage schema, backup format, or schedule data changes. Cache advanced to `personal-dashboard-v33.1`.
+
+Verification: both scripts passed syntax validation; five gap cases (empty, interior booking, clipped overlap, fully booked, durationless marker) and three time-format cases passed. User responded positively to v33.1. Detailed device testing, offline reopening and actual backup restoration have not been explicitly confirmed. Retain v30 backup until verification is complete.
