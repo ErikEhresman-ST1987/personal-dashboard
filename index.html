@@ -214,7 +214,7 @@
     .meals .section-head { background: var(--meals); }
     .data .section-head { background: var(--data); }
 
-    .planner-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:12px; } .planner-free { display:grid; gap:3px; padding:10px 12px; margin-top:6px; border:1px dashed #278f91; border-left:6px solid #278f91; border-radius:10px; background:rgba(39,143,145,.14); color:var(--ink); } .planner-free span {font-size:.85rem;} .planner-gap {position:absolute;left:0;right:0;background:rgba(39,143,145,.23);border-bottom:1px dashed #278f91;box-sizing:border-box;} .planner-track {position:relative;height:120px;border:1px solid var(--line);border-radius:8px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24%,var(--line) 24%,var(--line) 25%); } .planner-block {position:absolute;left:8%;right:8%;opacity:.75;border-radius:3px;} .planner-link {display:block;width:100%;text-align:left;margin-top:6px;} .recurring-item { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+    .weekly-overview {display:grid;gap:6px;margin:12px 0;} .weekly-day {display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr);gap:6px;align-items:center;text-align:left;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;} .weekly-day[aria-pressed=true]{outline:2px solid #278f91;} .weekly-day small{grid-column:2;} .weekly-bar{position:relative;display:block;height:20px;background:rgba(39,143,145,.23);border-radius:4px;overflow:hidden;} .weekly-bar span{top:0;bottom:0;} .weekly-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.8rem;margin:12px 0;} .planner-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:12px; } .planner-free { display:grid; gap:3px; padding:10px 12px; margin-top:6px; border:1px dashed #278f91; border-left:6px solid #278f91; border-radius:10px; background:rgba(39,143,145,.14); color:var(--ink); } .planner-free span {font-size:.85rem;} .planner-gap {position:absolute;left:0;right:0;background:rgba(39,143,145,.23);border-bottom:1px dashed #278f91;box-sizing:border-box;} .planner-track {position:relative;height:120px;border:1px solid var(--line);border-radius:8px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 24%,var(--line) 24%,var(--line) 25%); } .planner-block {position:absolute;left:8%;right:8%;opacity:.75;border-radius:3px;} .planner-link {display:block;width:100%;text-align:left;margin-top:6px;} .recurring-item { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
     .recurring-item > label { display:grid; gap:4px; }
     .recurring-item input:not([type=checkbox]), .recurring-item select { width:100%; min-width:0; box-sizing:border-box; }
     .recurring-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
@@ -924,7 +924,7 @@
       <button class="tab" data-tab="meals" aria-selected="false">Meals</button>
       <button class="tab" data-tab="recurring" aria-selected="false">Recurring</button>
       <button class="tab" data-tab="exercise" aria-selected="false">Exercise</button>
-      <button class="tab" data-tab="planner" aria-selected="false">Afternoon</button>
+      <button class="tab" data-tab="planner" aria-selected="false">Weekly Planner</button>
       <button class="tab" data-tab="data" aria-selected="false">Data</button>
     </nav>
 
@@ -948,7 +948,7 @@
       { id: "shopping", label: "Shopping" },
       { id: "spiritual", label: "Spiritual" },
       { id: "meals", label: "Meals" },
-      { id: "recurring", label: "Recurring" }, {id:"exercise",label:"Exercise"}, {id:"planner",label:"Afternoon"}
+      { id: "recurring", label: "Recurring" }, {id:"exercise",label:"Exercise"}, {id:"planner",label:"Weekly Planner"}
     ];
 
     const blankChoices = () => Array(15).fill("");
@@ -967,6 +967,7 @@
     const scheduleDurations = [15,30,45,60,90,120,180,240];
     function scheduleFields(item, fallback="Other") { return {duration:scheduleDurations.includes(Number(item?.duration))?Number(item.duration):0,category:scheduleCategories.includes(item?.category)?item.category:fallback,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item?.time||"")?item.time:""}; }
     const defaults = {
+      plannerHours:Array.from({length:7},()=>({start:"06:00",end:"20:00"})),
       exercise: [],
       recurring: Array.from({length:15}, blankRecurring),
       theme: "green",
@@ -1146,6 +1147,7 @@
           }
         }
       }
+      if(Array.isArray(candidate.plannerHours)) fresh.plannerHours=fresh.plannerHours.map((x,i)=>{const p=candidate.plannerHours[i];return p&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.start)&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.end)&&p.start<p.end?{start:p.start,end:p.end}:x;});
       if(Array.isArray(candidate.exercise)) fresh.exercise=candidate.exercise.filter(x=>x&&typeof x==="object").map(x=>({name:String(x.name||""),frequency:Math.max(1,Math.min(7,Number(x.frequency)||1)),days:Array.isArray(x.days)?[...new Set(x.days.filter(d=>Number.isInteger(d)&&d>=0&&d<=6))]:[],...scheduleFields(x,"Exercise"),exercises:Array.isArray(x.exercises)?x.exercises.map(String):[],history:Array.isArray(x.history)?x.history.filter(h=>h&&validRecurringDate(h.date)).map(h=>({date:h.date,completed:Boolean(h.completed),checks:Array.isArray(h.checks)?h.checks.map(Boolean):[],targets:Array.isArray(h.targets)?h.targets.map(String):[]})):[]}));
       for (const [dest,src,category] of [[fresh.tasks.today,candidate.tasks?.today,"Other"],[fresh.tasks.month,candidate.tasks?.month,"Congregation"],[fresh.comingUp,candidate.comingUp,"Other"],[fresh.spiritual.upcomingParts,candidate.spiritual?.upcomingParts,"Congregation"],[fresh.spiritual.customActivities,candidate.spiritual?.customActivities,"Congregation"],[fresh.recurring,candidate.recurring,"Other"]]) dest.forEach((item,i)=>Object.assign(item,scheduleFields(src?.[i],category)));
       return fresh;
@@ -1807,16 +1809,21 @@
       const day=new Date(date+"T12:00:00").getDay();state.exercise.forEach((x,i)=>{if(x.days.includes(day)&&!exerciseRecord(x,date)?.completed)add(x,x.name,"exercise","",i);});
       return items;
     }
-    function plannerIntervals(items) {
-      const blocks=items.filter(x=>x.time).map(x=>{const [h,m]=x.time.split(":").map(Number);const start=h*60+m;return {...x,start,end:start+x.duration};}).filter(x=>x.duration?x.start<990&&x.end>750:x.start>=750&&x.start<990).sort((a,b)=>a.start-b.start);
-      const spans=blocks.filter(x=>x.duration).map(x=>[Math.max(750,x.start),Math.min(990,x.end)]);let occupied=0,last=750;const gaps=[];for(const [a,b] of spans){if(a>last)gaps.push({start:last,end:a});occupied+=Math.max(0,b-Math.max(a,last));last=Math.max(last,b);}if(last<990)gaps.push({start:last,end:990});
+    let plannerDay=(new Date().getDay()+6)%7;
+    function plannerMinutes(time){const [h,m]=time.split(":").map(Number);return h*60+m;}
+    function plannerIntervals(items,lo=360,hi=1200) {
+      const blocks=items.filter(x=>x.time).map(x=>{const start=plannerMinutes(x.time);return {...x,start,end:start+x.duration};}).filter(x=>x.duration?x.start<hi&&x.end>lo:x.start>=lo&&x.start<hi).sort((a,b)=>a.start-b.start);
+      const spans=blocks.filter(x=>x.duration).map(x=>[Math.max(lo,x.start),Math.min(hi,x.end)]);let occupied=0,last=lo;const gaps=[];for(const [a,b] of spans){if(a>last)gaps.push({start:last,end:a});occupied+=Math.max(0,b-Math.max(a,last));last=Math.max(last,b);}if(last<hi)gaps.push({start:last,end:hi});
       return {blocks,gaps,occupied,conflict:spans.some((x,i)=>spans.slice(0,i).some(y=>y[1]>x[0]&&y[0]<x[1]))};
     }
     function plannerTime(minutes){const h=Math.floor(minutes/60)%24,m=minutes%60;return (h%12||12)+":"+String(m).padStart(2,"0")+" "+(h>=12?"PM":"AM");}
     function plannerMarkup(){
-      const monday=new Date(weekStart()+"T12:00:00");const dates=[1,3].map(d=>dateKeyOffset(d+plannerOffset*7,monday));const colors=["#36835b","#9b7135","#357da1","#7954a5","#b45151","#687c36","#777777"];
-      const panels=dates.map(date=>{const items=scheduledItems(date),p=plannerIntervals(items);return `<div class="recurring-item"><h3>${shortDateLabel(date)} · ${date===dates[0]?"Tuesday":"Thursday"}</h3><p>12:30–4:30 PM · ${240-p.occupied} min available${p.conflict?" · Overlap detected":""}</p><div class="planner-track">${p.gaps.map(g=>`<div class="planner-gap" style="top:${(g.start-750)/240*100}%;height:${(g.end-g.start)/240*100}%"></div>`).join("")}${p.blocks.map(x=>`<div class="planner-block" style="top:${(Math.max(750,x.start)-750)/240*100}%;height:${Math.max(2,(Math.min(990,x.end)-Math.max(750,x.start))/240*100)}%;background:${colors[scheduleCategories.indexOf(x.category)]}"></div>`).join("")}</div>${[...p.blocks.map(x=>({...x,free:false})),...p.gaps.map(g=>({...g,free:true}))].sort((a,b)=>a.start-b.start||Number(a.free)-Number(b.free)).map(x=>x.free?`<div class="planner-free"><strong>${plannerTime(x.start)} – ${plannerTime(x.end)}</strong><span>Available · ${x.end-x.start} min</span></div>`:`<button class="task-clear planner-link" style="border-left:6px solid ${colors[scheduleCategories.indexOf(x.category)]}" data-action="attention-open" data-tab="${x.tab}" data-group="${x.group}" data-index="${x.index}">${plannerTime(x.start)}${x.duration?" – "+plannerTime(x.end):""} · ${escapeHtml(x.text)} · ${x.duration?x.duration+" min":"No duration"} · ${x.category}</button>`).join("")||"<p>No timed activities</p>"}${items.filter(x=>!x.time).length?`<p>${items.filter(x=>!x.time).length} untimed activities (not blocking time)</p>`:""}</div>`;});
-      return `<section><h2>Afternoon Planner</h2><div class="recurring-actions"><button class="task-clear" data-action="planner-prev">Previous</button><button class="task-clear" data-action="planner-current">This week</button><button class="task-clear" data-action="planner-next">Next</button></div><div class="planner-grid">${panels.join("")}</div></section>`;
+      const monday=new Date(weekStart()+"T12:00:00"),days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],colors=["#36835b","#9b7135","#357da1","#7954a5","#b45151","#687c36","#777777"];
+      const week=days.map((day,i)=>{const date=dateKeyOffset(i+plannerOffset*7,monday),hours=state.plannerHours[i],lo=plannerMinutes(hours.start),hi=plannerMinutes(hours.end),items=scheduledItems(date);return {day,date,hours,lo,hi,items,...plannerIntervals(items,lo,hi)};});
+      const color=x=>colors[scheduleCategories.indexOf(x.category)]||"#777777";
+      const link=x=>`<button class="task-clear planner-link" style="border-left:6px solid ${color(x)}" data-action="attention-open" data-tab="${x.tab}" data-group="${x.group}" data-index="${x.index}">${x.time?plannerTime(plannerMinutes(x.time))+(x.duration?" – "+plannerTime(plannerMinutes(x.time)+x.duration):""):"Untimed"} · ${escapeHtml(x.text)} · ${x.duration?x.duration+" min":"No duration"} · ${x.category}</button>`;
+      const d=week[plannerDay], outside=d.items.filter(x=>x.time&&!d.blocks.some(b=>b.tab===x.tab&&b.group===x.group&&b.index===x.index)),untimed=d.items.filter(x=>!x.time);
+      return `<section><h2>Weekly Planner</h2><div class="recurring-actions"><button class="task-clear" data-action="planner-prev">Previous</button><button class="task-clear" data-action="planner-current">This week</button><button class="task-clear" data-action="planner-next">Next</button></div><p>${shortDateLabel(week[0].date)} – ${shortDateLabel(week[6].date)}</p><div class="weekly-overview">${week.map((w,i)=>`<button class="weekly-day" data-action="planner-day" data-index="${i}" aria-pressed="${i===plannerDay}"><span><strong>${w.day.slice(0,3)}</strong> ${shortDateLabel(w.date)}</span><span class="weekly-bar">${w.blocks.map(x=>`<span style="position:absolute;left:${(Math.max(w.lo,x.start)-w.lo)/(w.hi-w.lo)*100}%;width:${Math.max(.5,(Math.min(w.hi,x.end)-Math.max(w.lo,x.start))/(w.hi-w.lo)*100)}%;background:${color(x)}"></span>`).join("")}</span><small>${w.hi-w.lo-w.occupied} min free${w.conflict?" · overlap":""}</small></button>`).join("")}</div><div class="weekly-legend"><span style="color:#278f91">■ Available</span> ${scheduleCategories.map((c,i)=>`<span style="color:${colors[i]}">■ ${c}</span>`).join(" ")}</div><div class="recurring-item"><h3>${d.day} · ${shortDateLabel(d.date)}</h3><p>${plannerTime(d.lo)} – ${plannerTime(d.hi)} · ${d.hi-d.lo-d.occupied} min available${d.conflict?" · Overlap detected":""}</p><details><summary>Planning hours</summary><div class="task-schedule"><label>Start<input type="time" data-action="planner-hours" data-field="start" value="${d.hours.start}"></label><label>End<input type="time" data-action="planner-hours" data-field="end" value="${d.hours.end}"></label></div></details>${[...d.blocks.map(x=>({...x,free:false})),...d.gaps.map(g=>({...g,free:true}))].sort((a,b)=>a.start-b.start||Number(a.free)-Number(b.free)).map(x=>x.free?`<div class="planner-free"><strong>${plannerTime(x.start)} – ${plannerTime(x.end)}</strong><span>Available · ${x.end-x.start} min</span></div>`:link(x)).join("")}${untimed.length?"<h3>Untimed activities</h3>"+untimed.map(link).join(""):""}${outside.length?"<h3>Outside planning hours</h3>"+outside.map(link).join(""):""}</div></section>`;
     }
     function activePanelMarkup() {
       if(activeTab==="planner")return plannerMarkup();
@@ -1878,6 +1885,7 @@
         for (const [date,p] of plans) { for (const field of ["dinner","prep"]) { if (p[field+"Done"]) { p[field]=""; p[field+"Done"]=false; } } if (!p.dinner && !p.prep) delete state.meals.plans[date]; }
         save(); render(); return;
       }
+      if(action==="planner-day"){plannerDay=Number(button.dataset.index);render();return;}
       if(action.startsWith("planner-")){plannerOffset=action==="planner-current"?0:plannerOffset+(action==="planner-prev"?-1:1);render();return;}
       if(action==="exercise-add"){state.exercise.push({name:"",frequency:3,days:[],time:"",duration:0,category:"Exercise",exercises:[],history:[]});save();render();return;}
       if(action==="exercise-target-add"){state.exercise[button.dataset.index].exercises.push("");save();render();return;}
@@ -2007,6 +2015,7 @@
       const control = event.target;
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
       if (!action) return;
+      if(action==="planner-hours"){const h={...state.plannerHours[plannerDay],[control.dataset.field]:control.value};if(!h.start||!h.end||h.start>=h.end){alert("Start must be before end.");render();return;}state.plannerHours[plannerDay]=h;save();render();return;}
       if(action.startsWith("exercise-")){
         const r=state.exercise[index];if(!r)return;
         if(action==="exercise-edit"){const f=control.dataset.field;r[f]=f==="frequency"?Math.max(1,Math.min(7,Number(control.value)||1)):f==="duration"?Number(control.value):control.value;}
