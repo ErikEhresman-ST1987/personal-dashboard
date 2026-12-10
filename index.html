@@ -932,7 +932,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v35";
+    const APP_VERSION = "v35.1";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1380,7 +1380,8 @@
       </details>`;
     }
 
-    function refreshAttention() { const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
+    function todayHeaderDate(now=new Date()) { return new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}).format(now); }
+    function refreshAttention() { const date=document.getElementById("todayHeaderDate"); if(date) date.textContent=todayHeaderDate(); const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
 
     function attentionMarkup() {
       const today = localDateKey(), end = dateKeyOffset(14);
@@ -1412,7 +1413,7 @@
       const visibleTasks = tasks.map((task, index) => ({ task, index }))
         .filter(({ task }) => !(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) || !task.done);
       return `<section class="panel ${section.className}${activeTab === section.id ? " active" : ""}" data-panel="${section.id}">
-        <div class="section-head"><h2>${section.title}</h2><span>${section.note}</span></div>
+        <div class="section-head"><h2>${section.title}</h2>${section.id==="today"?`<span id="todayHeaderDate">${todayHeaderDate()}</span>`:`<span>${section.note}</span>`}</div>
         ${section.id === "today" ? `<div id="attentionHost">${attentionMarkup()}</div>` : ""}
         ${`<div class="today-options">
           <label class="toggle-control"><input data-action="${section.id === "today" ? "today-hide-completed" : "congregation-hide-completed"}" type="checkbox" ${(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) ? "checked" : ""}>Hide completed</label>
@@ -2277,7 +2278,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && (activeTab === "spiritual" || activeTab === "meals")) render();
-      if (document.visibilityState === "visible" && activeTab === "today") { const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); }
+      if (document.visibilityState === "visible" && activeTab === "today") refreshAttention();
     });
 
     if ("serviceWorker" in navigator) {
