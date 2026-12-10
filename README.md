@@ -13,7 +13,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application — v35.5
+## Current application — v35.6
 
 Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
 
@@ -93,7 +93,7 @@ Current-state descriptions below take precedence over historical release notes. 
 
 ### Data
 
-- Header shows the loaded application build via `APP_VERSION` (currently v35.5), not the latest remote release.
+- Header shows the loaded application build via `APP_VERSION` (currently v35.6), not the latest remote release.
 
 - Collapsible Backup & Restore section.
 - Collapsible Appearance section with Green, Blue, Orange, and Dark themes.
@@ -188,7 +188,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v35.5
+personal-dashboard-v35.6
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -386,3 +386,7 @@ Operator confirmed v35.3 loaded, awareness defaults unchecked, enabled meals app
 ### v35.5 — Flexible Focus
 
 Operator accepted v35.4 after successful real use. Approved one optional date-specific focus objective in selected-day Weekly Planner, entire planning day or custom window, optional lunch inclusion, no minimum gap, purple derived focus opportunities, potential/remaining minutes and opportunity count, Finish Focus releases all intervals. Save focus applies editor changes; unchecked by default. `flexibleFocus` date-keyed optional normalized state; `focusGaps` intersects existing free gaps with focus window without creating tasks or changing occupancy; clock refresh preserves split and elapsed presentation. Availability totals include focus as otherwise free time, not additional occupied time. No actual-work tracking. Syntax and four focus checks passed (window clipping, lunch inclusion, disabled, whole day). Device, persistence, offline and actual restore pending. Storage key and backup format unchanged. Current baseline v35.5.
+
+### v35.6 — Daily Spiritual Awareness
+
+Operator accepted v35.5 in real use. Approved daily text and daily Bible reading on Today when incomplete, independent persistent preferences in Spiritual > Today Awareness, both default enabled including older backups. Uses existing spiritual-daily handler and date/history fields; completed rows disappear immediately and section disappears when empty. Next local date restores enabled rows; hidden Spiritual tab suppresses awareness consistent with existing attention behavior. No meeting prep duplication or planner scheduling. Existing storage key and backup format retained. Syntax and six awareness scenarios passed (initial, one complete, both complete, next day, disabled preference, hidden tab); device synchronization, persistence, deployment and offline verification pending. Current baseline v35.6.
