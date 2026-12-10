@@ -13,12 +13,15 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application
+## Current application — v35.1
+
+Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
 
 ### Today
 
-- Upcoming Attention shows incomplete dated Congregation and Spiritual entries due today, within the next seven local calendar days (inclusive), or overdue. Only visible source tabs are included; blank descriptions and undated entries are excluded. Entries open their source tab.
+- Upcoming Attention shows incomplete dated Today, Coming Up, Congregation, Spiritual and Recurring entries overdue or due through today + 14 local calendar days, plus scheduled incomplete Exercise sessions in that forward window. Only visible source tabs are included; blank descriptions and undated entries are excluded. Entries open their source tab.
 - Clear Completed controls reset checked Today main tasks and, separately, checked Coming Up entries after confirmation.
+- Header displays the full local weekday and date, refreshed on render, minute refresh and foreground return.
 - Ten free-text task positions. Existing saved Today task values remain intact when upgrading.
 - **Hide completed** is on by default for the main Today list. Completed rows briefly show their checkmark and then close; turning the switch off reveals them in their original slots for review or unchecking.
 - Five dated **Coming Up** entries in a collapsible section beneath the main task list.
@@ -49,7 +52,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Rolling seven-day view: **Today + the next six days**.
 - Each day has an optional Dinner entry and optional Prep entry.
 - Dinner and Prep accept free text and offer reusable choices maintained in Data.
-- Blank days are valid; there are no completion states, overdue states, or meal-history records.
+- Blank days are valid; Dinner and Prep have independent completion states and confirmed clearing of completed entries. There are no overdue states or long-term meal-history records.
 - Past meal days fall away automatically as the rolling window advances.
 - No breakfast, lunch, calories, nutrition tracking, recipes, or ingredient system is included.
 
@@ -71,7 +74,26 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Midweek and Sunday have confirmed clear controls.
 - Manual sections can clear only completed entries after confirmation.
 
+### Recurring
+
+- Fifteen slots with weekly or monthly recurrence, optional time, duration and category. Completion advances exactly one occurrence, even when overdue; monthly anchors survive short months. Explicit date/repeat edits reset the anchor.
+- Completed occurrences are snapshotted in `recurringHistory` before advancing. Older occurrences predating this feature cannot be reconstructed.
+
+### Exercise
+
+- Configurable routines with free-text exercise targets, weekly frequency or selected weekdays, optional time/duration/category, individual checks and session completion. One session per routine per date; completed target snapshots are retained.
+- Scheduled sessions feed the planner and incomplete upcoming sessions feed Attention. Flexible unscheduled goals do not reserve time.
+
+### Weekly Planner
+
+- Monday–Sunday, previous/current/next week, selected-day detail, default 6 AM–8 PM with per-weekday configurable planning hours. Derived from source tasks, not duplicate task entry. Source links open corresponding tabs.
+- Scheduled blocks use category colors; available personal time teal, work gray, lunch amber. Untimed and outside-window activities are listed separately. Durationless timed markers do not reserve time. Occupied time is the union of clipped intervals; overlaps warn rather than block entry.
+- Completed activities retain their scheduled position and occupied time, with muted styling, checkmarks and completion counts. Ordinary tasks disappear when explicitly cleared; operator intends to clear at end of day. Work blocks are not tasks and do not count toward completion.
+- Standing work hours repeat per weekday; one shift and optional lunch per day, blank defaults, date-specific overrides including no-work days. Lunch availability is reduced by scheduled activities; work overlaps warn. Normal and override editors save all four time fields together.
+
 ### Data
+
+- Header shows the loaded application build via `APP_VERSION` (currently v35.1), not the latest remote release.
 
 - Collapsible Backup & Restore section.
 - Collapsible Appearance section with Green, Blue, Orange, and Dark themes.
@@ -121,6 +143,11 @@ The saved state currently contains:
 - `shopping`: six stores, their visibility, names and master items, trip selections, purchases, optional trip-specific quantities, active store, mode, and hide setting.
 - `spiritual`: Daily Text and Daily Bible Reading completion dates, their rolling 14-day activity history, Midweek and Sunday progress, Sunday subheading count, dated manual entries, and collapsible-group state.
 - `meals`: reusable Dinner and Prep choices plus dated plans retained only for the active Today + 6-day window.
+- `recurring`, `recurringHistory`: standing recurrence entries and completed occurrence snapshots.
+- `exercise`: routines and dated session history.
+- `plannerHours`: seven weekday planning windows.
+- `workSchedule`, `workOverrides`: seven normal work schedules and date-keyed overrides; optional lunch boundaries.
+- Schedulable source records support optional `time`, `duration`, `category`; duration choices 15, 30, 45, 60, 90, 120, 180, 240 minutes; categories Exercise, Domestic, Errands, Congregation, Appointment, Personal, Other.
 - `visibleTabs`: local visibility choices for every functional navigation tab; Data is excluded and always available.
 
 `normalizedState()` is the migration boundary. Every new saved field must receive a safe default there, and old or malformed state must be normalized before rendering. Existing unrelated fields must remain compatible.
@@ -150,7 +177,7 @@ The service worker uses a network-first strategy. Online responses refresh the c
 When an app-shell file changes:
 
 1. Make and test the narrow change.
-2. Increment `CACHE_NAME` in `service-worker.js`.
+2. Increment `APP_VERSION` in `index.html` and matching `CACHE_NAME` in `service-worker.js`; update current-state documentation and verification record.
 3. Confirm every required file remains in `APP_SHELL`.
 4. Publish the changed app file first.
 5. Publish `service-worker.js` last so the new cache is not activated before its files exist.
@@ -161,7 +188,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v29
+personal-dashboard-v35.1
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -339,3 +366,11 @@ Weekly Planner supports per-weekday work hours and optional lunch, configured on
 ### v35.1 — Today date header
 
 Today header replaces static item count with full local weekday, month, day and year. Refreshes on render, existing minute attention refresh and return to foreground. Syntax and fixed-date formatting checks passed; device verification pending. Version and cache v35.1; no data or backup changes.
+
+## Continuity checkpoint — 2026-12-10
+
+**Committed baseline:** v35.1. Source and cache version strings re-fetched and matched. No application changes in this checkpoint. Operator reported v34 updates working well during real use and approved the completed-item retention workflow. v35/v35.1 automated checks are recorded above; full device, offline and actual backup restoration verification remain unconfirmed. Do not represent these as passed.
+
+**Pending proposal — Daily Meal Awareness (candidate v35.2):** Operator wants today's meal prep visible without a scheduled time, particularly Tuesday, Thursday and weekends; crockpot timing is managed by the operator. Proposed dedicated amber Today's Meals section on Today, derived from existing `mealPlanFor(localDateKey())` and its `prep`, `dinner`, `prepDone`, `dinnerDone` fields. Include only populated entries; hide empty section; synchronize completion with Meals, retain completed reminders visibly until cleared; no timeline occupancy, overdue warnings, duplicate records or additional configuration. Dinner inclusion and direct completion are proposed design choices, not yet explicitly approved. Respect local-date rollover and existing meal retention. No implementation yet. Await operator approval or revised direction before changing code.
+
+**Engineering handoff:** `index.html` contains state, rendering and delegated events; `normalizedState()` is migration boundary; `scheduledItems(date)` derives activities, `plannerIntervals()` calculates clipped occupancy, `workParts()` and `splitWorkGaps()` handle work/lunch, `plannerMarkup()` renders weekly/day views, `attentionMarkup()` and `refreshAttention()` handle outstanding reminders and date refresh, `mealPlanFor()` provides existing dated meal state. Preserve `personal-dashboard-v1` storage key and backup format 1. Keep app version, cache and README synchronized on functional releases. Documentation-only edits do not bump app version.
