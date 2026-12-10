@@ -335,3 +335,7 @@ v34.2 displays `APP_VERSION` in the Data tab header, identifying the loaded HTML
 ### v35 — Standing Work Schedule
 
 Weekly Planner supports per-weekday work hours and optional lunch, configured on selected day under Work schedule. Date-specific overrides and no-work days supported. Work blocks occupy time without counting as tasks; lunch gaps and personal gaps calculated separately, scheduled activities consume either and work overlaps warn. Defaults blank; local storage and backup format retained with optional normalized fields. Syntax and five work schedule checks passed; device, offline and restore verification pending. Version and cache v35.
+
+### v35.1 — Today date header
+
+Today header replaces static item count with full local weekday, month, day and year. Refreshes on render, existing minute attention refresh and return to foreground. Syntax and fixed-date formatting checks passed; device verification pending. Version and cache v35.1; no data or backup changes.
