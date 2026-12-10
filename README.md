@@ -13,7 +13,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application — v35.1
+## Current application — v35.3
 
 Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
 
@@ -93,7 +93,7 @@ Current-state descriptions below take precedence over historical release notes. 
 
 ### Data
 
-- Header shows the loaded application build via `APP_VERSION` (currently v35.1), not the latest remote release.
+- Header shows the loaded application build via `APP_VERSION` (currently v35.3), not the latest remote release.
 
 - Collapsible Backup & Restore section.
 - Collapsible Appearance section with Green, Blue, Orange, and Dark themes.
@@ -188,7 +188,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v35.1
+personal-dashboard-v35.3
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -374,3 +374,7 @@ Today header replaces static item count with full local weekday, month, day and 
 **Pending proposal — Daily Meal Awareness (candidate v35.2):** Operator wants today's meal prep visible without a scheduled time, particularly Tuesday, Thursday and weekends; crockpot timing is managed by the operator. Proposed dedicated amber Today's Meals section on Today, derived from existing `mealPlanFor(localDateKey())` and its `prep`, `dinner`, `prepDone`, `dinnerDone` fields. Include only populated entries; hide empty section; synchronize completion with Meals, retain completed reminders visibly until cleared; no timeline occupancy, overdue warnings, duplicate records or additional configuration. Dinner inclusion and direct completion are proposed design choices, not yet explicitly approved. Respect local-date rollover and existing meal retention. No implementation yet. Await operator approval or revised direction before changing code.
 
 **Engineering handoff:** `index.html` contains state, rendering and delegated events; `normalizedState()` is migration boundary; `scheduledItems(date)` derives activities, `plannerIntervals()` calculates clipped occupancy, `workParts()` and `splitWorkGaps()` handle work/lunch, `plannerMarkup()` renders weekly/day views, `attentionMarkup()` and `refreshAttention()` handle outstanding reminders and date refresh, `mealPlanFor()` provides existing dated meal state. Preserve `personal-dashboard-v1` storage key and backup format 1. Keep app version, cache and README synchronized on functional releases. Documentation-only edits do not bump app version.
+
+### v35.2–v35.3 — implemented together
+
+Operator approved per-date meal awareness default unchecked. Meals checkbox stores awareness on dated plan; Today shows populated prep/dinner only when enabled, with shared completion, no schedule occupancy. Existing rolling retention applies. Planner today-only red NOW marker, elapsed shading, past incomplete labels, remaining minutes in current available block and weekly bar marker. Minute and foreground refresh update clock DOM without rerendering work editors. Daily marker is placed below current block or between blocks, not proportionally within a card. Syntax passed; device, persistence, rollover, offline and restore verification pending. Supersedes pending proposal. Current baseline v35.3; storage key and backup format unchanged.
