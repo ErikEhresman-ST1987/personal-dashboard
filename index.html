@@ -907,6 +907,7 @@
     }
   .meal-awareness{border:1px solid #b58a38;border-radius:10px;background:rgba(181,138,56,.12);padding:10px;margin:10px 0;} .meal-awareness h3{margin:0 0 8px;} .meal-awareness .meal-row{padding:6px 0;} .planner-now{display:flex;align-items:center;gap:8px;color:#d44b42;font-weight:bold;font-size:.85rem;margin:8px 0;} .planner-now:before,.planner-now:after{content:"";height:2px;background:#d44b42;flex:1;} .planner-elapsed>button,.planner-elapsed>.planner-free{opacity:.65;} .planner-clock-status{font-size:.8rem;color:var(--ink);padding:0 6px;} .planner-clock-status:empty{display:none;} .weekly-bar .planner-bar-now{width:3px;background:#d44b42;z-index:3;transform:translateX(-1px);} .planner-bar-now[hidden]{display:none;}
 .focus-editor{margin:10px 0;} .focus-editor>label{display:block;margin:8px 0;} .focus-summary{border-left:4px solid #7954a5;padding:8px;background:rgba(121,84,165,.12);}
+.spiritual-awareness{margin:10px 0;padding:10px 12px;border:1px solid #36835b;border-radius:12px;background:rgba(54,131,91,.09);} .spiritual-awareness h3{margin:0 0 6px;font-size:1rem;} .spiritual-awareness .daily-text{min-height:44px;padding:4px 0;border:0;background:transparent;} .spiritual-awareness-settings{margin:0 0 12px;} .spiritual-awareness-settings label{display:flex;margin:8px 0;}
 </style>
 </head>
 <body>
@@ -934,7 +935,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v35.5";
+    const APP_VERSION = "v35.6";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -997,6 +998,7 @@
       comingUpOpen: true,
       spiritual: {
         dailyTextDate: "",
+        todayAwareness: {text:true,bibleReading:true},
         dailyBibleReadingDate: "",
         dailyHistory: { text: [], bibleReading: [] },
         midweekDone: Array(4).fill(false),
@@ -1080,6 +1082,7 @@
       if (typeof candidate.comingUpOpen === "boolean") fresh.comingUpOpen = candidate.comingUpOpen;
       if (candidate.spiritual && typeof candidate.spiritual === "object") {
         const spiritual = candidate.spiritual;
+        for(const key of ["text","bibleReading"])if(typeof spiritual.todayAwareness?.[key]==="boolean")fresh.spiritual.todayAwareness[key]=spiritual.todayAwareness[key];
         if (/^\d{4}-\d{2}-\d{2}$/.test(String(spiritual.dailyTextDate ?? ""))) {
           fresh.spiritual.dailyTextDate = String(spiritual.dailyTextDate);
         }
@@ -1384,7 +1387,7 @@
     }
 
     function todayHeaderDate(now=new Date()) { return new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}).format(now); }
-    function refreshAttention() { const date=document.getElementById("todayHeaderDate"); if(date) date.textContent=todayHeaderDate(); const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); const meals=document.getElementById("mealAwarenessHost");if(meals&&!meals.contains(document.activeElement))meals.innerHTML=mealAwarenessMarkup(); }
+    function refreshAttention() { const date=document.getElementById("todayHeaderDate"); if(date) date.textContent=todayHeaderDate(); const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); const meals=document.getElementById("mealAwarenessHost");if(meals&&!meals.contains(document.activeElement))meals.innerHTML=mealAwarenessMarkup(); const spiritual=document.getElementById("spiritualAwarenessHost");if(spiritual&&!spiritual.contains(document.activeElement)){const markup=spiritualAwarenessMarkup();if(spiritual.innerHTML!==markup)spiritual.innerHTML=markup;} }
 
     function attentionMarkup() {
       const today = localDateKey(), end = dateKeyOffset(14);
@@ -1417,7 +1420,7 @@
         .filter(({ task }) => !(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) || !task.done);
       return `<section class="panel ${section.className}${activeTab === section.id ? " active" : ""}" data-panel="${section.id}">
         <div class="section-head"><h2>${section.title}</h2>${section.id==="today"?`<span id="todayHeaderDate">${todayHeaderDate()}</span>`:`<span>${section.note}</span>`}</div>
-        ${section.id === "today" ? `<div id="attentionHost">${attentionMarkup()}</div><div id="mealAwarenessHost">${mealAwarenessMarkup()}</div>` : ""}
+        ${section.id === "today" ? `<div id="attentionHost">${attentionMarkup()}</div><div id="spiritualAwarenessHost">${spiritualAwarenessMarkup()}</div><div id="mealAwarenessHost">${mealAwarenessMarkup()}</div>` : ""}
         ${`<div class="today-options">
           <label class="toggle-control"><input data-action="${section.id === "today" ? "today-hide-completed" : "congregation-hide-completed"}" type="checkbox" ${(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) ? "checked" : ""}>Hide completed</label>
           <button type="button" class="task-clear" data-action="clear-main-completed" data-section="${section.id}">Clear Completed</button>
@@ -1565,6 +1568,7 @@
             <span>Daily Bible Reading</span>
           </label>
         </div>
+        <details class="spiritual-awareness-settings"><summary>Today Awareness</summary><label class="toggle-control"><input type="checkbox" data-action="spiritual-awareness" data-field="text" ${spiritual.todayAwareness.text?"checked":""}> Show incomplete Daily Text on Today</label><label class="toggle-control"><input type="checkbox" data-action="spiritual-awareness" data-field="bibleReading" ${spiritual.todayAwareness.bibleReading?"checked":""}> Show incomplete Bible Reading on Today</label></details>
         <div class="spiritual-groups">
           <details class="spiritual-group" data-spiritual-group="midweek"${isOpen("midweek")}>
             <summary><span>Midweek Meeting</span><span class="group-progress" data-progress="midweek">${midweekCompleted} of 4</span></summary>
@@ -1612,6 +1616,13 @@
       return state.meals.plans[date] || { dinner: "", prep: "", dinnerDone: false, prepDone: false, awareness:false };
     }
 
+    function spiritualAwarenessMarkup(){
+      const p=state.spiritual,today=localDateKey();
+      if(!tabIsVisible("spiritual"))return "";
+      const rows=[["text","text","Daily Text","dailyTextDate"],["bibleReading","bible-reading","Daily Bible Reading","dailyBibleReadingDate"]].filter(([key,, ,date])=>p.todayAwareness[key]&&p[date]!==today);
+      if(!rows.length)return "";
+      return `<div class="spiritual-awareness"><h3>Daily Spiritual Activities</h3>${rows.map(([,daily,label])=>`<label class="daily-text"><input class="check" type="checkbox" data-action="spiritual-daily" data-daily="${daily}"><span>${label}</span></label>`).join("")}</div>`;
+    }
     function mealAwarenessMarkup(){const date=localDateKey(),p=mealPlanFor(date);if(!p.awareness||(!p.prep.trim()&&!p.dinner.trim()))return "";return `<div class="meal-awareness"><h3>Today’s Meals</h3>${["prep","dinner"].filter(k=>p[k].trim()).map(k=>`<label class="meal-row${p[k+"Done"]?" done":""}"><input class="check" type="checkbox" data-action="meal-done" data-date="${date}" data-field="${k}" ${p[k+"Done"]?"checked":""}><span>${k==="prep"?"Prep":"Dinner"} · ${escapeHtml(p[k])}${p[k+"Done"]?" · ✓ Completed":""}</span></label>`).join("")}</div>`;}
     function mealChoiceListMarkup(id, choices) {
       return `<datalist id="${id}">${choices.filter(value => value.trim()).map(value => `<option value="${escapeHtml(value)}"></option>`).join("")}</datalist>`;
@@ -2110,6 +2121,7 @@
         }
         return;
       }
+      if(action==="spiritual-awareness"){const key=control.dataset.field;if(["text","bibleReading"].includes(key)){state.spiritual.todayAwareness[key]=control.checked;save();}return;}
       if (action === "spiritual-daily") {
         const today = localDateKey();
         const historyKey = daily === "bible-reading" ? "bibleReading" : "text";
@@ -2118,7 +2130,7 @@
         state.spiritual.dailyHistory[historyKey] = state.spiritual.dailyHistory[historyKey].filter(date => date !== today);
         if (control.checked) state.spiritual.dailyHistory[historyKey].push(today);
         save();
-        control.closest(".daily-text").classList.toggle("done", control.checked);
+        const awareness=document.getElementById("spiritualAwarenessHost");if(awareness)awareness.innerHTML=spiritualAwarenessMarkup();else control.closest(".daily-text").classList.toggle("done", control.checked);
         return;
       }
       if (action === "spiritual-fixed") {
