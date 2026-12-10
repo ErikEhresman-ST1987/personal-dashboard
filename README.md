@@ -13,7 +13,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application — v35.4
+## Current application — v35.5
 
 Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
 
@@ -93,7 +93,7 @@ Current-state descriptions below take precedence over historical release notes. 
 
 ### Data
 
-- Header shows the loaded application build via `APP_VERSION` (currently v35.4), not the latest remote release.
+- Header shows the loaded application build via `APP_VERSION` (currently v35.5), not the latest remote release.
 
 - Collapsible Backup & Restore section.
 - Collapsible Appearance section with Green, Blue, Orange, and Dark themes.
@@ -188,7 +188,7 @@ When an app-shell file changes:
 The current cache is:
 
 ```text
-personal-dashboard-v35.4
+personal-dashboard-v35.5
 ```
 
 A README-only change does not require a cache increment because the README is not part of `APP_SHELL`.
@@ -382,3 +382,7 @@ Operator approved per-date meal awareness default unchecked. Meals checkbox stor
 ### v35.4 — Dynamic Available Time
 
 Operator confirmed v35.3 loaded, awareness defaults unchecked, enabled meals appear, completion synchronizes and current-time line displays. Requested improvement: long free blocks obscure the current position. Approved v35.4 splits the current free or lunch interval visually at NOW, mutes elapsed portion, preserves future category styling, and shows remaining personal/lunch minutes separately from full-day totals. Updates on existing minute/foreground clock refresh; no stored schedule changes. Scheduled activity cards remain intact. Syntax and five remaining-time boundary tests passed; device visual behavior, live refresh, offline and actual restore remain unconfirmed. Current baseline v35.4.
+
+### v35.5 — Flexible Focus
+
+Operator accepted v35.4 after successful real use. Approved one optional date-specific focus objective in selected-day Weekly Planner, entire planning day or custom window, optional lunch inclusion, no minimum gap, purple derived focus opportunities, potential/remaining minutes and opportunity count, Finish Focus releases all intervals. Save focus applies editor changes; unchecked by default. `flexibleFocus` date-keyed optional normalized state; `focusGaps` intersects existing free gaps with focus window without creating tasks or changing occupancy; clock refresh preserves split and elapsed presentation. Availability totals include focus as otherwise free time, not additional occupied time. No actual-work tracking. Syntax and four focus checks passed (window clipping, lunch inclusion, disabled, whole day). Device, persistence, offline and actual restore pending. Storage key and backup format unchanged. Current baseline v35.5.
