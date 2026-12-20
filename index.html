@@ -233,11 +233,16 @@
     .attention { margin:0 0 14px; padding:10px; border:1px solid var(--line); border-radius:12px; }
     .attention h3 { margin:0 0 6px; font-size:1rem; color:#a32424; }
     .attention-item { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; width:100%; min-height:44px; text-align:left; padding:8px 4px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; overflow-wrap:anywhere; }
-    .attention-item span:first-child { flex:1 1 140px; min-width:0; }
+    .attention-item > span:first-child { flex:1 1 140px; min-width:0; }
     .attention-item small { display:block; color:var(--muted); }
     .attention-weekday { font-weight:900; color:var(--ink); }
-    .attention-due { color:#a32424; font-size:.85rem; font-weight:700; }
-    :root[data-theme="dark"] .attention h3, :root[data-theme="dark"] .attention-due { color:#ff9999; }
+    .attention-due { flex:0 1 auto; min-width:0; max-width:100%; text-align:right; font-size:.85rem; font-weight:700; color:var(--ink); }
+    .attention-status,.attention-date { display:block; }
+    .attention-date { color:var(--muted); font-weight:600; }
+    .attention-urgent { color:#a32424; }
+    .attention-soon { color:#946018; }
+    :root[data-theme="dark"] .attention h3, :root[data-theme="dark"] .attention-urgent { color:#ff9999; }
+    :root[data-theme="dark"] .attention-soon { color:#f2bf70; }
     .task-list { display: grid; gap: 10px; }
 
     .task {
@@ -937,7 +942,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v35.7";
+    const APP_VERSION = "v35.8";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1391,8 +1396,14 @@
     function todayHeaderDate(now=new Date()) { return new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}).format(now); }
     function refreshAttention() { const date=document.getElementById("todayHeaderDate"); if(date) date.textContent=todayHeaderDate(); const host = document.getElementById("attentionHost"); if (host) host.innerHTML = attentionMarkup(); const meals=document.getElementById("mealAwarenessHost");if(meals&&!meals.contains(document.activeElement))meals.innerHTML=mealAwarenessMarkup(); const spiritual=document.getElementById("spiritualAwarenessHost");if(spiritual&&!spiritual.contains(document.activeElement)){const markup=spiritualAwarenessMarkup();if(spiritual.innerHTML!==markup)spiritual.innerHTML=markup;} }
 
+    function attentionUrgency(item,today,weekEnd,now){
+      if(item.date<today||(item.date===today&&item.time&&new Date(item.date+"T"+item.time)<now))return {label:"Overdue",tone:"urgent"};
+      if(item.date===today)return {label:"Today",tone:"urgent"};
+      if(item.date<=weekEnd)return {label:"Within 1 week",tone:"soon"};
+      return {label:"Within 2 weeks",tone:"later"};
+    }
     function attentionMarkup() {
-      const today = localDateKey(), end = dateKeyOffset(14);
+      const now = new Date(), today = localDateKey(now), weekEnd = dateKeyOffset(7,now), end = dateKeyOffset(14,now);
       const items = [];
       const collect = (list, tab, label, field, group) => {
         if (!tabIsVisible(tab)) return;
@@ -1409,11 +1420,10 @@
       collect(state.spiritual.customActivities, "spiritual", "Spiritual · Custom Activities", "text", "custom");
       if(tabIsVisible("exercise")) for(let offset=0;offset<=14;offset++){const date=dateKeyOffset(offset);for(const x of scheduledItems(date))if(x.tab==="exercise"&&!x.done)items.push({...x,label:"Exercise"});}
       items.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-      const now = new Date();
-      const overdue = item => item.date < today || (item.date === today && item.time && new Date(`${item.date}T${item.time}`) < now);
+
       const timeLabel = item => item.time ? ", " + new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(`${item.date}T${item.time}`)) : "";
       if (!items.length) return "";
-      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due">${overdue(item) ? "Overdue · " : item.date === today ? "Today · " : ""}<strong class="attention-weekday">${["SU","M","T","W","TH","F","SA"][new Date(item.date+"T12:00:00").getDay()]}</strong> · ${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></button>`).join("")}</section>`;
+      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => {const urgency=attentionUrgency(item,today,weekEnd,now);return `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due attention-${urgency.tone}"><span class="attention-status">${urgency.label}</span><span class="attention-date"><strong class="attention-weekday">${["SU","M","T","W","TH","F","SA"][new Date(item.date+"T12:00:00").getDay()]}</strong> · ${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></span></button>`;}).join("")}</section>`;
     }
 
     function sectionMarkup(section) {
