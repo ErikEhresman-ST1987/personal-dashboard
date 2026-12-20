@@ -13,7 +13,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application — v35.7
+## Current application — v35.8
 
 Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
 
@@ -394,3 +394,7 @@ Operator accepted v35.5 in real use. Approved daily text and daily Bible reading
 ### v35.7 — App icon
 
 Approved citrus-orange compass. 192px two-color PNG derived from approved artwork for Apple touch icon and manifest; scalable SVG interpretation for browser favicon and manifest. Both cached offline. No task or storage changes. Device install and deployment verification pending. Back up data before any reinstall; existing home-screen icons may retain cached artwork.
+
+### v35.8 — Upcoming Attention refinement
+
+Approved rolling urgency labels: Overdue (including past same-day time), Today, Within 1 week (days 1–7), Within 2 weeks (days 8–14). Existing inclusive 14-day horizon, overdue retention, sorting and source links unchanged. Status above date/time, red urgent, amber soon, normal later, muted date, dark-mode colors. No storage changes. Eight date boundary checks and script syntax passed; device and deployment verification pending. Exercise redesign deferred; icon reinstall pending operator backup.
