@@ -402,3 +402,7 @@ Approved rolling urgency labels: Overdue (including past same-day time), Today, 
 ### v35.9 — Simple Exercise Log
 
 Operator accepted v35.8 in real use. Exercise redesigned as six quick activity tiles, optional duration (reset after recording), multiple daily entries, Monday–Sunday totals and activity markers, week navigation, expandable history, deletion and backdated entry. No exercise-generated planner blocks or attention reminders. Today otherwise unchanged. New exerciseLog array in existing backup format; completed legacy sessions migrate once with original routine name and unspecified actual duration, original routines retained in stored data but not exposed. Empty new log takes precedence to avoid resurrecting deleted records. Correct entries by deleting and re-recording. Syntax, migration, aggregation and JSON roundtrip checks passed; device and deployment verification pending.
+
+### v35.9.1 — Exercise visibility and manual updates
+
+Operator reported blank Exercise tab. Root cause: new section used panel without active, hidden by existing CSS. Corrected active class. Restored manual Check for Updates near top of Data, directly below version and helper, with status and online check/reload. Syntax and source checks passed; device and live deployment pending. No data changes.
