@@ -1,4 +1,4 @@
-const CACHE_NAME = "personal-dashboard-v35.8";
+const CACHE_NAME = "personal-dashboard-v35.9";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon.svg"];
 
 self.addEventListener("install", event => {
