@@ -398,3 +398,7 @@ Approved citrus-orange compass. 192px two-color PNG derived from approved artwor
 ### v35.8 — Upcoming Attention refinement
 
 Approved rolling urgency labels: Overdue (including past same-day time), Today, Within 1 week (days 1–7), Within 2 weeks (days 8–14). Existing inclusive 14-day horizon, overdue retention, sorting and source links unchanged. Status above date/time, red urgent, amber soon, normal later, muted date, dark-mode colors. No storage changes. Eight date boundary checks and script syntax passed; device and deployment verification pending. Exercise redesign deferred; icon reinstall pending operator backup.
+
+### v35.9 — Simple Exercise Log
+
+Operator accepted v35.8 in real use. Exercise redesigned as six quick activity tiles, optional duration (reset after recording), multiple daily entries, Monday–Sunday totals and activity markers, week navigation, expandable history, deletion and backdated entry. No exercise-generated planner blocks or attention reminders. Today otherwise unchanged. New exerciseLog array in existing backup format; completed legacy sessions migrate once with original routine name and unspecified actual duration, original routines retained in stored data but not exposed. Empty new log takes precedence to avoid resurrecting deleted records. Correct entries by deleting and re-recording. Syntax, migration, aggregation and JSON roundtrip checks passed; device and deployment verification pending.
