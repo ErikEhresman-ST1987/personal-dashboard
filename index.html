@@ -915,6 +915,7 @@
   .meal-awareness{border:1px solid #b58a38;border-radius:10px;background:rgba(181,138,56,.12);padding:10px;margin:10px 0;} .meal-awareness h3{margin:0 0 8px;} .meal-awareness .meal-row{padding:6px 0;} .planner-now{display:flex;align-items:center;gap:8px;color:#d44b42;font-weight:bold;font-size:.85rem;margin:8px 0;} .planner-now:before,.planner-now:after{content:"";height:2px;background:#d44b42;flex:1;} .planner-elapsed>button,.planner-elapsed>.planner-free{opacity:.65;} .planner-clock-status{font-size:.8rem;color:var(--ink);padding:0 6px;} .planner-clock-status:empty{display:none;} .weekly-bar .planner-bar-now{width:3px;background:#d44b42;z-index:3;transform:translateX(-1px);} .planner-bar-now[hidden]{display:none;}
 .focus-editor{margin:10px 0;} .focus-editor>label{display:block;margin:8px 0;} .focus-summary{border-left:4px solid #7954a5;padding:8px;background:rgba(121,84,165,.12);}
 .spiritual-awareness{margin:10px 0;padding:10px 12px;border:1px solid #36835b;border-radius:12px;background:rgba(54,131,91,.09);} .spiritual-awareness h3{margin:0 0 6px;font-size:1rem;} .spiritual-awareness .daily-text{min-height:44px;padding:4px 0;border:0;background:transparent;} .spiritual-awareness-settings{margin:0 0 12px;} .spiritual-awareness-settings label{display:flex;margin:8px 0;}
+.exercise-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.exercise-tile{display:grid;justify-items:center;gap:6px;min-height:76px;font-weight:700;white-space:normal}.exercise-tile span{font-size:1.5rem}.exercise-log-row,.exercise-week{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}.exercise-log-row{border-bottom:1px solid var(--line)}.exercise-stats,.exercise-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px;margin:14px 0}.exercise-days{grid-template-columns:repeat(7,minmax(0,1fr))}.exercise-stats span,.exercise-days span{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}.exercise-stats strong{font-size:1.4rem;color:var(--ink)}.exercise-days strong{font-size:1.3rem}.exercise-active{color:var(--accent)}.exercise-week button{min-width:44px}.exercise-log-row span{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -942,7 +943,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v35.8";
+    const APP_VERSION = "v35.9";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -983,6 +984,7 @@
       recurringHistory:[],
       plannerHours:Array.from({length:7},()=>({start:"06:00",end:"20:00"})),
       exercise: [],
+      exerciseLog: [],
       recurring: Array.from({length:15}, blankRecurring),
       theme: "green",
       hideCompletedToday: true,
@@ -1169,6 +1171,7 @@
       if(candidate.workOverrides&&typeof candidate.workOverrides==="object") for(const [date,w] of Object.entries(candidate.workOverrides)) if(validRecurringDate(date)&&validWork(w)) fresh.workOverrides[date]=w;
       if(Array.isArray(candidate.plannerHours)) fresh.plannerHours=fresh.plannerHours.map((x,i)=>{const p=candidate.plannerHours[i];return p&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.start)&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.end)&&p.start<p.end?{start:p.start,end:p.end}:x;});
       if(Array.isArray(candidate.exercise)) fresh.exercise=candidate.exercise.filter(x=>x&&typeof x==="object").map(x=>({name:String(x.name||""),frequency:Math.max(1,Math.min(7,Number(x.frequency)||1)),days:Array.isArray(x.days)?[...new Set(x.days.filter(d=>Number.isInteger(d)&&d>=0&&d<=6))]:[],...scheduleFields(x,"Exercise"),exercises:Array.isArray(x.exercises)?x.exercises.map(String):[],history:Array.isArray(x.history)?x.history.filter(h=>h&&validRecurringDate(h.date)).map(h=>({date:h.date,completed:Boolean(h.completed),checks:Array.isArray(h.checks)?h.checks.map(Boolean):[],targets:Array.isArray(h.targets)?h.targets.map(String):[]})):[]}));
+      fresh.exerciseLog=normalizeExerciseLog(candidate.exerciseLog,fresh.exercise);
       for (const [dest,src,category] of [[fresh.tasks.today,candidate.tasks?.today,"Other"],[fresh.tasks.month,candidate.tasks?.month,"Congregation"],[fresh.comingUp,candidate.comingUp,"Other"],[fresh.spiritual.upcomingParts,candidate.spiritual?.upcomingParts,"Congregation"],[fresh.spiritual.customActivities,candidate.spiritual?.customActivities,"Congregation"],[fresh.recurring,candidate.recurring,"Other"]]) dest.forEach((item,i)=>Object.assign(item,scheduleFields(src?.[i],category)));
       return fresh;
     }
@@ -1418,7 +1421,7 @@
       collect(state.tasks.month, "month", "Congregation", "value", "");
       collect(state.spiritual.upcomingParts, "spiritual", "Spiritual · Upcoming Parts", "text", "upcoming");
       collect(state.spiritual.customActivities, "spiritual", "Spiritual · Custom Activities", "text", "custom");
-      if(tabIsVisible("exercise")) for(let offset=0;offset<=14;offset++){const date=dateKeyOffset(offset);for(const x of scheduledItems(date))if(x.tab==="exercise"&&!x.done)items.push({...x,label:"Exercise"});}
+
       items.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
       const timeLabel = item => item.time ? ", " + new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(`${item.date}T${item.time}`)) : "";
@@ -1830,10 +1833,18 @@
       return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item" id="recurring-${i}"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div>${scheduleControls(item,"recurring",i)}<div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
     }
     function weekStart(date=new Date()) {return dateKeyOffset(-((date.getDay()+6)%7),date);}
-    function exerciseRecord(r,date) {return r.history.find(h=>h.date===date);}
-    function exerciseMarkup() {
-      const today=localDateKey(),start=weekStart(),end=dateKeyOffset(6,new Date(start+"T12:00:00"));
-      return `<section><h2>Exercise</h2><p>Weekly routines and daily completion</p><button class="task-clear" data-action="exercise-add">Add routine</button>${state.exercise.map((r,i)=>{const h=exerciseRecord(r,today), count=r.history.filter(h=>h.completed&&h.date>=start&&h.date<=end).length;return `<div class="recurring-item" id="exercise-${i}"><label>Routine<input data-action="exercise-edit" data-index="${i}" data-field="name" value="${escapeHtml(r.name)}"></label><p>${count} / ${r.days.length||r.frequency} sessions this week</p><div class="task-schedule"><label>Sessions per week<input type="number" min="1" max="7" data-action="exercise-edit" data-index="${i}" data-field="frequency" value="${r.frequency}"></label><label>Time<input type="time" data-action="exercise-edit" data-index="${i}" data-field="time" value="${escapeHtml(r.time)}"></label><label>Duration<select data-action="exercise-edit" data-index="${i}" data-field="duration"><option value="0">Not set</option>${scheduleDurations.map(n=>`<option value="${n}" ${r.duration===n?"selected":""}>${n} min</option>`).join("")}</select></label></div><p>Scheduled days (none = flexible)</p><div class="recurring-actions">${["Su","M","T","W","Th","F","Sa"].map((d,j)=>`<label><input type="checkbox" data-action="exercise-day" data-index="${i}" data-day="${j}" ${r.days.includes(j)?"checked":""}>${d}</label>`).join("")}</div><p>Exercises and targets (e.g. Push-ups — 3 × 10)</p>${r.exercises.map((e,j)=>`<div class="recurring-actions"><input type="checkbox" aria-label="Complete exercise" data-action="exercise-check" data-index="${i}" data-sub="${j}" ${h?.checks[j]?"checked":""}><input data-action="exercise-target" data-index="${i}" data-sub="${j}" value="${escapeHtml(e)}"></div>`).join("")}<button class="task-clear" data-action="exercise-target-add" data-index="${i}">Add exercise</button><p><label><input type="checkbox" data-action="exercise-complete" data-index="${i}" ${h?.completed?"checked":""}> Complete today's session</label></p><details><summary>History</summary>${r.history.filter(h=>h.completed).slice().reverse().map(h=>`<p>${escapeHtml(h.date)} — ${escapeHtml(h.targets.join(", "))}</p>`).join("")||"No completed sessions"}</details></div>`}).join("")}</section>`;
+    function exerciseTypes(){return ["Outdoor Walk","Treadmill","Cycling","Swimming","Running","Strength Training"];}
+    function normalizeExerciseLog(log,legacy){
+      if(Array.isArray(log))return log.filter(x=>x&&validRecurringDate(x.date)&&typeof x.activity==="string"&&x.activity.trim()).map(x=>({date:x.date,activity:x.activity.trim().slice(0,200),minutes:Number.isInteger(x.minutes)&&x.minutes>=0&&x.minutes<=1440?x.minutes:0}));
+      return legacy.flatMap(r=>r.history.filter(h=>h.completed).map(h=>({date:h.date,activity:r.name.trim()||"Previous workout",minutes:0})));
+    }
+    function exerciseSummary(log,start,end){const rows=log.filter(x=>x.date>=start&&x.date<=end);return {rows,days:new Set(rows.map(x=>x.date)).size,minutes:rows.reduce((n,x)=>n+x.minutes,0)};}
+    let exerciseOffset=0,exerciseMinutes=0;
+    function exerciseMarkup(){
+      const today=localDateKey(),start=dateKeyOffset(exerciseOffset*7,new Date(weekStart()+"T12:00:00")),end=dateKeyOffset(6,new Date(start+"T12:00:00")),summary=exerciseSummary(state.exerciseLog,start,end);
+      const options=[0,5,10,15,20,25,30,40,45,60,75,90,120].map(n=>`<option value="${n}" ${n===exerciseMinutes?"selected":""}>${n?n+" min":"Not specified"}</option>`).join("");
+      const row=(x,i)=>`<div class="exercise-log-row"><span>${escapeHtml(x.activity)}${x.minutes?" · "+x.minutes+" min":""}</span><button class="task-clear" data-action="exercise-remove" data-index="${i}" aria-label="Delete ${escapeHtml(x.activity)}">Delete</button></div>`;
+      return `<section class="panel"><div class="section-head"><h2>Exercise</h2><span>${todayHeaderDate()}</span></div><div class="recurring-item"><h3>Record an activity</h3><label>Duration (optional)<select id="exerciseMinutes" data-action="exercise-minutes">${options}</select></label><div class="exercise-grid">${exerciseTypes().map((a,i)=>`<button class="task-clear exercise-tile" data-action="exercise-record" data-index="${i}"><span aria-hidden="true">${["🚶","🚶","🚲","🏊","🏃","🏋️"][i]}</span>${a}</button>`).join("")}</div><h3>Recorded today</h3>${state.exerciseLog.map((x,i)=>x.date===today?row(x,i):"").join("")||"<p>No activity recorded yet.</p>"}</div><div class="recurring-item"><div class="exercise-week"><button class="task-clear" data-action="exercise-prev" aria-label="Previous week">‹</button><strong>${shortDateLabel(start)} – ${shortDateLabel(end)}</strong><button class="task-clear" data-action="exercise-next" aria-label="Next week" ${exerciseOffset===0?"disabled":""}>›</button></div><div class="exercise-stats"><span><strong>${summary.days}/7</strong>Days active</span><span><strong>${summary.rows.length}</strong>Activities</span><span><strong>${summary.minutes}</strong>Logged minutes</span></div><div class="exercise-days">${["M","T","W","TH","F","SA","SU"].map((d,i)=>{const date=dateKeyOffset(i,new Date(start+"T12:00:00")),active=summary.rows.some(x=>x.date===date);return `<span>${d}<strong class="${active?"exercise-active":""}" aria-label="${active?"Activity recorded":"No activity recorded"}">${active?"✓":"○"}</strong></span>`}).join("")}</div><details><summary>Weekly history</summary>${Array.from({length:7},(_,i)=>{const date=dateKeyOffset(i,new Date(start+"T12:00:00"));return `<h4>${shortDateLabel(date)}</h4>${state.exerciseLog.map((x,j)=>x.date===date?row(x,j):"").join("")||"<p>No activity recorded</p>"}`}).join("")}</details><details><summary>Add activity for another date</summary><label>Date<input id="exercisePastDate" type="date" max="${today}" value="${today}"></label><label>Activity<select id="exercisePastType">${exerciseTypes().map(a=>`<option>${a}</option>`).join("")}</select></label><label>Minutes (optional)<input id="exercisePastMinutes" type="number" min="0" max="1440" step="1" value="0"></label><button class="task-clear" data-action="exercise-past">Record activity</button></details></div></section>`;
     }
     let plannerOffset=0;
     function scheduledItems(date) {
@@ -1841,7 +1852,7 @@
       const add=(item,text,tab,group,index)=>{if(tabIsVisible(tab)&&text?.trim())items.push({...scheduleFields(item),text,tab,group,index,date,done:Boolean(item.done)});};
       for(const [list,tab,group,field] of [[state.tasks.today,"today","","value"],[state.comingUp,"today","coming","text"],[state.tasks.month,"month","","value"],[state.spiritual.upcomingParts,"spiritual","upcoming","text"],[state.spiritual.customActivities,"spiritual","custom","text"]])list.forEach((x,i)=>{if(x.date===date)add(x,x[field],tab,group,i);});
       state.recurring.forEach((x,i)=>{if(!validRecurringDate(x.date)||!x.text.trim()||x.date>date)return;let d=x.date;if(x.repeat==="weekly"){const diff=(Date.parse(date+"T00:00:00Z")-Date.parse(d+"T00:00:00Z"))/86400000;if(diff%7===0)add(x,x.text,"recurring","",i);}else {const target=new Date(date+"T12:00:00");const last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();if(target.getDate()===Math.min(x.anchor||Number(d.slice(-2)),last))add(x,x.text,"recurring","",i);}});
-      const day=new Date(date+"T12:00:00").getDay();state.exercise.forEach((x,i)=>{if(x.days.includes(day)||exerciseRecord(x,date)?.completed)add({...x,done:Boolean(exerciseRecord(x,date)?.completed)},x.name,"exercise","",i);});
+
       state.recurringHistory.forEach(x=>{if(x.date===date)add(x,x.text,"recurring","",-1);});
       return items;
     }
@@ -1957,8 +1968,11 @@
       }
       if(action==="planner-day"){plannerDay=Number(button.dataset.index);render();return;}
       if(action.startsWith("planner-")){plannerOffset=action==="planner-current"?0:plannerOffset+(action==="planner-prev"?-1:1);render();return;}
-      if(action==="exercise-add"){state.exercise.push({name:"",frequency:3,days:[],time:"",duration:0,category:"Exercise",exercises:[],history:[]});save();render();return;}
-      if(action==="exercise-target-add"){state.exercise[button.dataset.index].exercises.push("");save();render();return;}
+      if(action==="exercise-record"){const activity=exerciseTypes()[Number(button.dataset.index)];if(!activity)return;state.exerciseLog.push({date:localDateKey(),activity,minutes:exerciseMinutes});exerciseMinutes=0;save();render();return;}
+      if(action==="exercise-prev"||action==="exercise-next"){exerciseOffset=Math.min(0,exerciseOffset+(action==="exercise-prev"?-1:1));render();return;}
+      if(action==="exercise-remove"){const i=Number(button.dataset.index);if(!state.exerciseLog[i]||!window.confirm("Delete this activity?"))return;state.exerciseLog.splice(i,1);save();render();return;}
+      if(action==="exercise-past"){const date=document.getElementById("exercisePastDate").value,activity=document.getElementById("exercisePastType").value,minutes=Number(document.getElementById("exercisePastMinutes").value);if(!validRecurringDate(date)||date>localDateKey()||!exerciseTypes().includes(activity)||!Number.isInteger(minutes)||minutes<0||minutes>1440){window.alert("Enter a valid date and duration.");return;}state.exerciseLog.push({date,activity,minutes});save();render();return;}
+
       if (action === "recurring-delete") { const i=Number(button.dataset.index); if (!window.confirm("Clear this recurring task?")) return; state.recurring[i]=blankRecurring(); save(); render(); return; }
       if (action === "attention-open") {
         const tab = button.dataset.tab;
@@ -2086,14 +2100,7 @@
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
       if (!action) return;
       if(action==="planner-hours"){const h={...state.plannerHours[plannerDay],[control.dataset.field]:control.value};if(!h.start||!h.end||h.start>=h.end){alert("Start must be before end.");render();return;}state.plannerHours[plannerDay]=h;save();render();return;}
-      if(action.startsWith("exercise-")){
-        const r=state.exercise[index];if(!r)return;
-        if(action==="exercise-edit"){const f=control.dataset.field;r[f]=f==="frequency"?Math.max(1,Math.min(7,Number(control.value)||1)):f==="duration"?Number(control.value):control.value;}
-        if(action==="exercise-day"){const d=Number(control.dataset.day);r.days=control.checked?[...new Set([...r.days,d])]:r.days.filter(x=>x!==d);}
-        if(action==="exercise-target")r.exercises[Number(control.dataset.sub)]=control.value;
-        if(action==="exercise-check"||action==="exercise-complete"){const date=localDateKey();let h=exerciseRecord(r,date);if(!h){h={date,completed:false,checks:[],targets:[]};r.history.push(h);}if(action==="exercise-check")h.checks[Number(control.dataset.sub)]=control.checked;else {h.completed=control.checked;if(control.checked)h.targets=r.exercises.slice();}}
-        save();render();return;
-      }
+      if(action==="exercise-minutes"){exerciseMinutes=Number(control.value);return;}
       if (action === "schedule-extra") { const item=scheduleList(control.dataset.list)[index], field=control.dataset.field; item[field]=field==="duration"?Number(control.value):control.value; save(); refreshAttention(); return; }
       if (action === "recurring-edit") {
         const item=state.recurring[index], field=control.dataset.field;
