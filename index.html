@@ -916,6 +916,33 @@
 .focus-editor{margin:10px 0;} .focus-editor>label{display:block;margin:8px 0;} .focus-summary{border-left:4px solid #7954a5;padding:8px;background:rgba(121,84,165,.12);}
 .spiritual-awareness{margin:10px 0;padding:10px 12px;border:1px solid #36835b;border-radius:12px;background:rgba(54,131,91,.09);} .spiritual-awareness h3{margin:0 0 6px;font-size:1rem;} .spiritual-awareness .daily-text{min-height:44px;padding:4px 0;border:0;background:transparent;} .spiritual-awareness-settings{margin:0 0 12px;} .spiritual-awareness-settings label{display:flex;margin:8px 0;}
 .exercise-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.exercise-tile{display:grid;justify-items:center;gap:6px;min-height:76px;font-weight:700;white-space:normal}.exercise-tile span{font-size:1.5rem}.exercise-log-row,.exercise-week{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}.exercise-log-row{border-bottom:1px solid var(--line)}.exercise-stats,.exercise-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px;margin:14px 0}.exercise-days{grid-template-columns:repeat(7,minmax(0,1fr))}.exercise-stats span,.exercise-days span{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}.exercise-stats strong{font-size:1.4rem;color:var(--ink)}.exercise-days strong{font-size:1.3rem}.exercise-active{color:var(--accent)}.exercise-week button{min-width:44px}.exercise-log-row span{overflow-wrap:anywhere}
+
+/* UI-01: Today composition only; existing task editors remain unchanged. */
+.today .attention-layout{display:grid;gap:10px}
+.today .attention{margin:0;padding:12px 14px;background:var(--paper);min-width:0}
+.today .attention h3{display:flex;justify-content:space-between;gap:8px;font-size:1.05rem;color:var(--ink);margin-bottom:8px}
+.today .attention h3 span{font-size:.85rem;color:var(--muted)}
+.today .attention-immediate{border-left:4px solid #b54c40}
+.today .attention-immediate h3{color:#a32424}
+:root[data-theme="dark"] .today .attention-immediate h3{color:#ff9999}
+.today .attention-item{padding:10px 2px;line-height:1.4}
+.today .attention-item>span:first-child{font-weight:650}
+.today .attention-item small{font-weight:400;font-size:.85rem}
+.today .attention-due{font-size:.9rem}
+.today .today-overview{display:grid;gap:12px;margin-bottom:18px}
+.today .today-awareness{min-width:0}
+.today .today-awareness:has(#spiritualAwarenessHost:empty):has(#mealAwarenessHost:empty),.today #attentionHost:empty{display:none}
+.today .today-task-heading{font-family:Georgia,serif;font-size:1.25rem;margin:16px 0 8px}
+@media(min-width:850px){
+.app.today-wide{width:min(100%,1100px)}
+.today .today-overview{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+.today .today-overview:has(.today-awareness:has(#spiritualAwarenessHost:empty):has(#mealAwarenessHost:empty)),.today .today-overview:has(#attentionHost:empty){grid-template-columns:minmax(0,1fr)}
+.today .attention-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.today .attention-immediate{grid-column:1/-1}
+.today .task-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.today .task{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.today .task{transition:none}}
 </style>
 </head>
 <body>
@@ -943,7 +970,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v35.9.1";
+    const APP_VERSION = "v36.0";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1426,7 +1453,9 @@
 
       const timeLabel = item => item.time ? ", " + new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(`${item.date}T${item.time}`)) : "";
       if (!items.length) return "";
-      return `<section class="attention" aria-label="Upcoming attention"><h3>! Upcoming Attention — ${items.length}</h3>${items.map(item => {const urgency=attentionUrgency(item,today,weekEnd,now);return `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due attention-${urgency.tone}"><span class="attention-status">${urgency.label}</span><span class="attention-date"><strong class="attention-weekday">${["SU","M","T","W","TH","F","SA"][new Date(item.date+"T12:00:00").getDay()]}</strong> · ${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></span></button>`;}).join("")}</section>`;
+      const row = item => {const urgency=attentionUrgency(item,today,weekEnd,now);return `<button type="button" class="attention-item" data-action="attention-open" data-tab="${item.tab}" data-group="${item.group}" data-index="${item.index}"><span>${escapeHtml(item.text)}<small>${item.label}</small></span><span class="attention-due attention-${urgency.tone}"><span class="attention-status">${urgency.label}</span><span class="attention-date"><strong class="attention-weekday">${["SU","M","T","W","TH","F","SA"][new Date(item.date+"T12:00:00").getDay()]}</strong> · ${escapeHtml(shortDateLabel(item.date)+timeLabel(item))}</span></span></button>`;};
+      const groups=[["Needs attention",items.filter(x=>x.date<=today),"immediate"],["Within 1 week",items.filter(x=>x.date>today&&x.date<=weekEnd),"future"],["Within 2 weeks",items.filter(x=>x.date>weekEnd),"future"]];
+      return `<div class="attention-layout">${groups.map(([label,rows,kind])=>rows.length?`<section class="attention attention-${kind}" aria-label="${label}"><h3>${label} <span>${rows.length}</span></h3>${rows.map(row).join("")}</section>`:"").join("")}</div>`;
     }
 
     function sectionMarkup(section) {
@@ -1435,7 +1464,7 @@
         .filter(({ task }) => !(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) || !task.done);
       return `<section class="panel ${section.className}${activeTab === section.id ? " active" : ""}" data-panel="${section.id}">
         <div class="section-head"><h2>${section.title}</h2>${section.id==="today"?`<span id="todayHeaderDate">${todayHeaderDate()}</span>`:`<span>${section.note}</span>`}</div>
-        ${section.id === "today" ? `<div id="attentionHost">${attentionMarkup()}</div><div id="spiritualAwarenessHost">${spiritualAwarenessMarkup()}</div><div id="mealAwarenessHost">${mealAwarenessMarkup()}</div>` : ""}
+        ${section.id === "today" ? `<div class="today-overview"><div id="attentionHost">${attentionMarkup()}</div><div class="today-awareness"><div id="spiritualAwarenessHost">${spiritualAwarenessMarkup()}</div><div id="mealAwarenessHost">${mealAwarenessMarkup()}</div></div></div><h3 class="today-task-heading">Today’s tasks</h3>` : ""}
         ${`<div class="today-options">
           <label class="toggle-control"><input data-action="${section.id === "today" ? "today-hide-completed" : "congregation-hide-completed"}" type="checkbox" ${(section.id === "today" ? state.hideCompletedToday : state.hideCompletedCongregation) ? "checked" : ""}>Hide completed</label>
           <button type="button" class="task-clear" data-action="clear-main-completed" data-section="${section.id}">Clear Completed</button>
@@ -1940,6 +1969,7 @@
     function render() {
       pruneRollingState();
       ensureVisibleActiveTab();
+      document.querySelector(".app").classList.toggle("today-wide",activeTab==="today");
       main.innerHTML = activePanelMarkup();
       if(activeTab==="planner")refreshPlannerClock();
       updateTabNavigation();
