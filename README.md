@@ -414,3 +414,7 @@ Approved roadmap UI-01 Today, UI-02 shared Today/Recurring/Congregation entries,
 ### v36.1 — UI-02 task entries
 
 Operator tested v36.0 and reported improvement. Today, Recurring and Congregation main entries now use readable wrapping summaries and native expandable editors with live summary updates. Existing slots, completion, recurrence, scheduling, persistence and backup schema unchanged. Congregation populated subtasks initially expanded with counts; recurring completion remains visible. Attention source links open contextual editor. Coming Up unchanged. Syntax and three summary checks passed; deployment and real-device regression pending.
+
+### v36.2 — UI-03 shell and navigation
+
+Operator praised UI-02 as a huge upgrade. Compact compass header, scrollable ordered tabs and section chooser honoring visibility/order, compact section headings, 850px general tablet shell and retained 1100px Today. No state/schema changes. Syntax and source wiring checks passed; browser, deployment and physical device verification pending.
