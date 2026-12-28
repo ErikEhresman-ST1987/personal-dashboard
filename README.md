@@ -438,3 +438,7 @@ Operator accepted UI-06, especially store visibility. Larger daily and study con
 ### v36.7 — UI-08 Data & Settings
 
 Operator tested and accepted UI-07. Update center, data protection, personalization, reusable lists and reference headings; larger controls and prominent backup group. Data navigation label retained, all existing settings action bindings preserved, no storage or backup changes. Syntax and exact action inventory comparison passed. Deployment and physical regression pending.
+
+### v37.0 — UI-09 integration
+
+UI-08 accepted by operator. Shared focus, input sizing, narrow header, reduced motion and save failure feedback; cache cleanup scoped to dashboard prefix. Storage key and backup format unchanged. 19 synthetic regression assertions passed (normalization, backup validation, scheduling, focus, recurrence, exercise, themes). No physical Safari, live offline or performance measurements in this increment. Final operator acceptance pending. Module Library case study: ui/CASE-STUDY-PERSONAL-DASHBOARD.md.
