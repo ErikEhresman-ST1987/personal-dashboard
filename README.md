@@ -426,3 +426,7 @@ Operator accepted UI-03 and clarified everyday all-day iPhone usage: phone-first
 ### v36.4 — UI-05 exercise journal
 
 Operator praised UI-04. Primary acceptance is everyday iPhone use. Exercise uses six distinct inline SVG activity icons, larger capture controls, readable weekly totals and day markers, contextual history and manual entry, and a two-column layout at 850 CSS pixels. Capture remains first on phones. Exercise recording, deletion, history, normalization and aggregation unchanged. Syntax, six icon outputs and three function preservation checks passed. Deployment and physical device testing pending.
+
+### v36.5 — UI-06 shopping and meals
+
+Operator accepted UI-05 as quick, easy and intuitive. Shopping gains larger controls, store heading and live purchase progress. Meals gains contextual dinner/prep editors with live summaries, current-day emphasis and wider tablet layout. Existing state and completion handlers retained; awareness control remains visible. Syntax and seven control wiring checks passed; live deployment and device regression pending.
