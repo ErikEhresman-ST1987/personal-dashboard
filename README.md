@@ -446,3 +446,7 @@ UI-08 accepted by operator. Shared focus, input sizing, narrow header, reduced m
 ### v37.1 — UI-10 Adaptive Row Shading
 
 Approved post-modernization visual refinement. CSS-only theme tint, filtered sibling parity for visible rows, excluding removing rows and non-entry siblings. Applies to attention groups, task lists, Coming Up, shopping, spiritual rows, meal awareness and day cards, exercise history, reusable choices and scheduled planner activities. Planner free/work/lunch/focus blocks retain semantic colors. Completed rows retained by existing settings remain in parity and keep existing completion styling. No data, event or backup changes; JavaScript syntax and exact script comparison except version passed. Requires modern Safari filtered nth-child and has support. Physical visual and deployment verification pending.
+
+### v37.2 — UI-11 Independent Color and Appearance
+
+UI-10 operator accepted. Independent color and light/dark mode, six combinations, coordinated row tint. Legacy dark migrates to green/dark; legacy colors default light. Storage key and backup envelope unchanged. Eleven isolated preference normalization/roundtrip checks and syntax passed; full state regression harness did not run (missing exercise helper). Physical rendering, actual restore and deployment pending.
