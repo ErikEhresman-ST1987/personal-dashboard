@@ -410,3 +410,7 @@ Operator reported blank Exercise tab. Root cause: new section used panel without
 ### v36.0 — UI-01 Today modernization
 
 Approved roadmap UI-01 Today, UI-02 shared Today/Recurring/Congregation entries, UI-03 shell, UI-04 planner, UI-05 exercise, UI-06 shopping/meals, UI-07 spiritual/organizational, UI-08 Data, UI-09 integration. Module Library UI Design Method v1.0 and E06 operator-preferred B inform calm personal command environment. Today groups immediate and future attention, preserves source links and 14-day horizon, uses wider layout at 850 CSS px with awareness beside attention and two-column task list; narrow single column. Existing editors unchanged pending UI-02. Storage and backup unchanged. Syntax and synthetic grouping boundary test passed; actual deployment, responsive and device regression pending.
+
+### v36.1 — UI-02 task entries
+
+Operator tested v36.0 and reported improvement. Today, Recurring and Congregation main entries now use readable wrapping summaries and native expandable editors with live summary updates. Existing slots, completion, recurrence, scheduling, persistence and backup schema unchanged. Congregation populated subtasks initially expanded with counts; recurring completion remains visible. Attention source links open contextual editor. Coming Up unchanged. Syntax and three summary checks passed; deployment and real-device regression pending.
