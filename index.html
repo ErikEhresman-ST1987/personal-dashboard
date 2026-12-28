@@ -1086,6 +1086,13 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
 .data .visibility-row{min-height:44px;font-size:1rem}
 .data .choice-row input,.data .store-name-label input{min-height:44px;font-size:1rem;min-width:0}
 .data .shopping-data-heading{font-size:1.05rem;margin:12px 0 0}
+
+/* UI-09 integration: shared touch, focus and motion safeguards. */
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input:not([type="checkbox"]):not([type="file"]),select{font-size:max(16px,1rem)}
+#saveStatus{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:420px){.header-row{gap:6px}.brand{min-width:0}.brand h1{font-size:clamp(1.15rem,5vw,1.55rem)}.app{padding-bottom:env(safe-area-inset-bottom)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -1113,7 +1120,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
   </div>
 
   <script>
-    const APP_VERSION = "v36.7";
+    const APP_VERSION = "v37.0";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1360,7 +1367,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
     const saveStatus = document.getElementById("saveStatus");
 
     function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { clearTimeout(save.timer); saveStatus.textContent = "Not saved — storage error"; return; }
       saveStatus.textContent = "Saved";
       clearTimeout(save.timer);
       save.timer = setTimeout(() => saveStatus.textContent = "Saved on this device", 900);
@@ -2147,7 +2154,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
       const tab=button.dataset.tab||button.dataset.pickTab;if(!tabIsVisible(tab))return;
       closeSectionPicker();activeTab=tab;
       render();
-      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth" }));
     });
 
     function closeSectionPicker(){document.getElementById("sectionPicker").hidden=true;document.querySelector(".nav-picker-button").setAttribute("aria-expanded","false");}
@@ -2182,7 +2189,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
         if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
         const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
-        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):tab==="spiritual"?main.querySelector(`[data-action="spiritual-manual-text"][data-list="${targetGroup==="upcoming"?"upcomingParts":"customActivities"}"][data-index="${targetIndex}"]`):null; if (target) {const editor=target.closest(".entry-editor")||target.querySelector(".entry-editor");if(editor)editor.open=true;target.scrollIntoView({block:"center",behavior:"smooth"});} else window.scrollTo({top:0,behavior:"smooth"}); }); return;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):tab==="spiritual"?main.querySelector(`[data-action="spiritual-manual-text"][data-list="${targetGroup==="upcoming"?"upcomingParts":"customActivities"}"][data-index="${targetIndex}"]`):null; if (target) {const editor=target.closest(".entry-editor")||target.querySelector(".entry-editor");if(editor)editor.open=true;target.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});} else window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
