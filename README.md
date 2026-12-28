@@ -430,3 +430,7 @@ Operator praised UI-04. Primary acceptance is everyday iPhone use. Exercise uses
 ### v36.5 — UI-06 shopping and meals
 
 Operator accepted UI-05 as quick, easy and intuitive. Shopping gains larger controls, store heading and live purchase progress. Meals gains contextual dinner/prep editors with live summaries, current-day emphasis and wider tablet layout. Existing state and completion handlers retained; awareness control remains visible. Syntax and seven control wiring checks passed; live deployment and device regression pending.
+
+### v36.6 — UI-07 Spiritual
+
+Operator accepted UI-06, especially store visibility. Larger daily and study controls, live meeting preparation progress, read-first upcoming/custom entries with contextual editors and attention navigation, two-column groups on wider tablets. No storage changes. Syntax and eight control wiring checks passed. Deployment and physical regression pending.
