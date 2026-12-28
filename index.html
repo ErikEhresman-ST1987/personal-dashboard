@@ -1093,6 +1093,27 @@ input:not([type="checkbox"]):not([type="file"]),select{font-size:max(16px,1rem)}
 #saveStatus{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:420px){.header-row{gap:6px}.brand{min-width:0}.brand h1{font-size:clamp(1.15rem,5vw,1.55rem)}.app{padding-bottom:env(safe-area-inset-bottom)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* UI-10: tint visible sibling entries, not stored slot indices. */
+:root{--row-tint:rgba(49,95,75,.075)}
+html[data-theme="blue"]{--row-tint:rgba(53,107,154,.075)}
+html[data-theme="orange"]{--row-tint:rgba(168,85,32,.075)}
+html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
+.attention > :nth-child(even of .attention-item),
+.task-list > :nth-child(even of .modern-entry:not(.removing):not([hidden])),
+.coming-list > :nth-child(even of .coming-item:not([hidden])),
+.shopping-list > :nth-child(even of .shopping-item:not(.removing):not([hidden])),
+:nth-child(even of .spiritual-check-row:not([hidden])),
+:nth-child(even of .spiritual-manual-row:not([hidden])),
+:nth-child(even of .daily-text:not([hidden])),
+.meal-awareness > :nth-child(even of .meal-row:not([hidden])),
+.meal-list > :nth-child(even of .meal-day:not([hidden])),
+:nth-child(even of .exercise-log-row:not([hidden])),
+.choice-list > :nth-child(even of .choice-row:not([hidden])),
+#plannerClockRows > :nth-child(even of [data-clock-start]:has(> .planner-link)) > .planner-link,
+.planner-selected > :nth-child(even of .planner-link){background-image:linear-gradient(var(--row-tint),var(--row-tint));}
+.choice-list > .choice-row,.exercise-log-row{border-radius:6px}
+.attention-item{border-radius:4px}
 </style>
 </head>
 <body>
@@ -1120,7 +1141,7 @@ input:not([type="checkbox"]):not([type="file"]),select{font-size:max(16px,1rem)}
   </div>
 
   <script>
-    const APP_VERSION = "v37.0";
+    const APP_VERSION = "v37.1";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
