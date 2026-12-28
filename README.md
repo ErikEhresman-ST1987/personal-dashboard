@@ -434,3 +434,7 @@ Operator accepted UI-05 as quick, easy and intuitive. Shopping gains larger cont
 ### v36.6 — UI-07 Spiritual
 
 Operator accepted UI-06, especially store visibility. Larger daily and study controls, live meeting preparation progress, read-first upcoming/custom entries with contextual editors and attention navigation, two-column groups on wider tablets. No storage changes. Syntax and eight control wiring checks passed. Deployment and physical regression pending.
+
+### v36.7 — UI-08 Data & Settings
+
+Operator tested and accepted UI-07. Update center, data protection, personalization, reusable lists and reference headings; larger controls and prominent backup group. Data navigation label retained, all existing settings action bindings preserved, no storage or backup changes. Syntax and exact action inventory comparison passed. Deployment and physical regression pending.
