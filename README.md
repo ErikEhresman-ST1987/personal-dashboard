@@ -418,3 +418,7 @@ Operator tested v36.0 and reported improvement. Today, Recurring and Congregatio
 ### v36.2 — UI-03 shell and navigation
 
 Operator praised UI-02 as a huge upgrade. Compact compass header, scrollable ordered tabs and section chooser honoring visibility/order, compact section headings, 850px general tablet shell and retained 1100px Today. No state/schema changes. Syntax and source wiring checks passed; browser, deployment and physical device verification pending.
+
+### v36.3 — UI-04 Weekly Planner
+
+Operator accepted UI-03 and clarified everyday all-day iPhone usage: phone-first acceptance, tablet enhancements secondary. Compact week rows, selected-day totals and remaining/focus summaries before contextual settings, readable event hierarchy, collapsible color key, tablet side-by-side at 850 CSS px. Existing scheduling and clock functions unchanged. Syntax and five function preservation checks passed. Deployment, browser and device testing pending.
