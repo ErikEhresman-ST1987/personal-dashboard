@@ -442,3 +442,7 @@ Operator tested and accepted UI-07. Update center, data protection, personalizat
 ### v37.0 — UI-09 integration
 
 UI-08 accepted by operator. Shared focus, input sizing, narrow header, reduced motion and save failure feedback; cache cleanup scoped to dashboard prefix. Storage key and backup format unchanged. 19 synthetic regression assertions passed (normalization, backup validation, scheduling, focus, recurrence, exercise, themes). No physical Safari, live offline or performance measurements in this increment. Final operator acceptance complete: all seven v37.0 checks passed (version, navigation, Today/Planner, persistence, themes, airplane-mode reopening, JSON backup export). Module Library case study: ui/CASE-STUDY-PERSONAL-DASHBOARD.md.
+
+### v37.1 — UI-10 Adaptive Row Shading
+
+Approved post-modernization visual refinement. CSS-only theme tint, filtered sibling parity for visible rows, excluding removing rows and non-entry siblings. Applies to attention groups, task lists, Coming Up, shopping, spiritual rows, meal awareness and day cards, exercise history, reusable choices and scheduled planner activities. Planner free/work/lunch/focus blocks retain semantic colors. Completed rows retained by existing settings remain in parity and keep existing completion styling. No data, event or backup changes; JavaScript syntax and exact script comparison except version passed. Requires modern Safari filtered nth-child and has support. Physical visual and deployment verification pending.
