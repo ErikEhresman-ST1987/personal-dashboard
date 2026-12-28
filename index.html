@@ -964,18 +964,22 @@
 .modern-entry .congregation-subtasks summary{font-size:.95rem;color:var(--ink)}
 .modern-entry .recurring-actions{margin-top:10px}
 @media(prefers-reduced-motion:reduce){.modern-entry{transition:none}}
+
+header{padding:max(10px,env(safe-area-inset-top)) 14px 10px}.header-row{align-items:center;gap:8px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:9px;min-width:0}.brand img{flex:none;border-radius:8px}.brand h1{font-size:clamp(1.1rem,4.5vw,1.55rem);line-height:1.2}#saveStatus{flex:0 1 auto;font-size:.75rem;white-space:normal;text-align:left}
+nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;top:env(safe-area-inset-top,0px)}.nav-strip{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none}.nav-strip::-webkit-scrollbar{display:none}.tab{min-height:44px;padding:8px 12px;border-radius:10px;flex:none}.tab[hidden],.section-picker[hidden]{display:none!important}.nav-picker-button{flex:none;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--control);color:var(--ink);font-size:1.2rem}.section-picker{position:absolute;top:100%;right:12px;left:12px;max-height:65vh;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}.picker-item{min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--control);color:var(--ink);font:inherit;text-align:left;overflow-wrap:anywhere}.picker-item[aria-current="page"]{background:var(--strong);color:var(--on-strong)}.section-head{padding:12px 14px;border-radius:12px;flex-wrap:wrap;align-items:baseline}.section-head h2{font-size:1.4rem}.section-head span{font-size:.9rem;overflow-wrap:anywhere}
+@media(min-width:621px){body{padding:12px 0}.app{min-height:calc(100vh - 24px);overflow:visible}.app>header{border-radius:24px 24px 0 0}.section-picker{left:auto;width:min(400px,calc(100% - 24px))}}@media(min-width:850px){.app{width:min(100%,850px)}.app.today-wide{width:min(100%,1100px)}}
 </style>
 </head>
 <body>
   <div class="app">
     <header>
       <div class="header-row">
-        <h1>Personal Dashboard</h1>
+        <div class="brand"><img src="icon.svg" width="36" height="36" alt=""><h1>Personal Dashboard</h1></div>
         <span id="saveStatus" aria-live="polite">Saved on this device</span>
       </div>
     </header>
 
-    <nav aria-label="Dashboard sections">
+    <nav aria-label="Dashboard sections"><div class="nav-strip">
       <button class="tab" data-tab="today" aria-selected="true">Today</button>
       <button class="tab" data-tab="month" aria-selected="false">Congregation</button>
       <button class="tab" data-tab="shopping" aria-selected="false">Shopping</button>
@@ -985,13 +989,13 @@
       <button class="tab" data-tab="exercise" aria-selected="false">Exercise</button>
       <button class="tab" data-tab="planner" aria-selected="false">Weekly Planner</button>
       <button class="tab" data-tab="data" aria-selected="false">Data</button>
-    </nav>
+    </div><button type="button" class="nav-picker-button" aria-label="Choose section" aria-expanded="false" aria-controls="sectionPicker">☰</button><div id="sectionPicker" class="section-picker" hidden></div></nav>
 
     <main id="main"></main>
   </div>
 
   <script>
-    const APP_VERSION = "v36.1";
+    const APP_VERSION = "v36.2";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1975,11 +1979,13 @@
 
     function updateTabNavigation() {
       const nav = document.querySelector("nav");
-      for (const id of [...state.tabOrder, "data"]) { const button = nav.querySelector(`[data-tab="${id}"]`); if (button) nav.appendChild(button); }
+      for (const id of [...state.tabOrder, "data"]) { const button = nav.querySelector(`[data-tab="${id}"]`); if (button) nav.querySelector(".nav-strip").appendChild(button); }
       document.querySelectorAll(".tab").forEach(button => {
         button.hidden = !tabIsVisible(button.dataset.tab);
         button.setAttribute("aria-selected", String(button.dataset.tab === activeTab));
       });
+      const strip=nav.querySelector(".nav-strip");nav.querySelector("#sectionPicker").innerHTML=[...strip.querySelectorAll(".tab")].filter(b=>!b.hidden).map(b=>`<button type="button" class="picker-item" data-pick-tab="${b.dataset.tab}" ${b.dataset.tab===activeTab?'aria-current="page"':""}>${escapeHtml(b.textContent)}</button>`).join("");
+      const selected=strip.querySelector('[aria-selected="true"]');if(selected){const a=selected.getBoundingClientRect(),b=strip.getBoundingClientRect();if(a.left<b.left||a.right>b.right)strip.scrollLeft+=a.left-b.left;}
     }
 
     function pruneRollingState() {
@@ -2004,14 +2010,18 @@
     }
 
     document.querySelector("nav").addEventListener("click", event => {
-      const button = event.target.closest(".tab");
-      if (!button) return;
-      if (!tabIsVisible(button.dataset.tab)) return;
-      activeTab = button.dataset.tab;
+      const picker=document.getElementById("sectionPicker"),toggle=document.querySelector(".nav-picker-button");
+      if(event.target.closest(".nav-picker-button")){picker.hidden=!picker.hidden;toggle.setAttribute("aria-expanded",String(!picker.hidden));return;}
+      const button=event.target.closest(".tab,[data-pick-tab]");if(!button)return;
+      const tab=button.dataset.tab||button.dataset.pickTab;if(!tabIsVisible(tab))return;
+      closeSectionPicker();activeTab=tab;
       render();
       requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     });
 
+    function closeSectionPicker(){document.getElementById("sectionPicker").hidden=true;document.querySelector(".nav-picker-button").setAttribute("aria-expanded","false");}
+    document.addEventListener("click",event=>{if(!event.target.closest("nav"))closeSectionPicker();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("sectionPicker").hidden){closeSectionPicker();document.querySelector(".nav-picker-button").focus();}});
     main.addEventListener("click", async event => {
       const button = event.target.closest("button[data-action]");
       if (!button) return;
