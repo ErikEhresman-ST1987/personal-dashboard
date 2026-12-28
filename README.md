@@ -422,3 +422,7 @@ Operator praised UI-02 as a huge upgrade. Compact compass header, scrollable ord
 ### v36.3 — UI-04 Weekly Planner
 
 Operator accepted UI-03 and clarified everyday all-day iPhone usage: phone-first acceptance, tablet enhancements secondary. Compact week rows, selected-day totals and remaining/focus summaries before contextual settings, readable event hierarchy, collapsible color key, tablet side-by-side at 850 CSS px. Existing scheduling and clock functions unchanged. Syntax and five function preservation checks passed. Deployment, browser and device testing pending.
+
+### v36.4 — UI-05 exercise journal
+
+Operator praised UI-04. Primary acceptance is everyday iPhone use. Exercise uses six distinct inline SVG activity icons, larger capture controls, readable weekly totals and day markers, contextual history and manual entry, and a two-column layout at 850 CSS pixels. Capture remains first on phones. Exercise recording, deletion, history, normalization and aggregation unchanged. Syntax, six icon outputs and three function preservation checks passed. Deployment and physical device testing pending.
