@@ -1048,6 +1048,24 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
 .meals .meal-row.done .meal-entry-value{text-decoration:line-through}
 .meals .meal-day .toggle-control{min-height:44px;font-size:.95rem}
 @media(min-width:850px){.meals .meal-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}}
+
+.spiritual .spiritual-section-title{font-size:1.15rem;margin:18px 0 10px;font-weight:650}
+.spiritual .daily-text,.spiritual .spiritual-check-row{min-height:56px;padding:12px;gap:12px;font-size:1.05rem;line-height:1.4}
+.spiritual .spiritual-group>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:52px;padding:14px;font-size:1.1rem}
+.spiritual .spiritual-group>summary>span:first-child{flex:1;min-width:0}
+.spiritual .spiritual-progress{flex:0 0 100%;height:8px;accent-color:var(--strong)}
+.spiritual .spiritual-manual-row{display:flex;align-items:start;gap:10px;padding:12px 0}
+.spiritual .spiritual-manual-row>.check{margin-top:12px}
+.spiritual .spiritual-entry{flex:1;min-width:0}
+.spiritual .spiritual-entry>summary{display:flex;align-items:center;gap:8px;min-height:48px;list-style:none;cursor:pointer}
+.spiritual .spiritual-entry>summary::-webkit-details-marker{display:none}
+.spiritual .entry-preview{flex:1;min-width:0;overflow-wrap:anywhere}
+.spiritual .entry-title{font-size:1.1rem;line-height:1.4}
+.spiritual .spiritual-manual-row.done .entry-title{text-decoration:line-through}
+.spiritual .spiritual-entry input,.spiritual .spiritual-entry select,.spiritual .spiritual-clear,.spiritual .sunday-count select{min-height:44px;font-size:1rem;max-width:100%}
+.spiritual .spiritual-awareness-settings summary{min-height:44px;padding:12px 0;cursor:pointer}
+.spiritual .spiritual-awareness-settings .toggle-control{min-height:44px}
+@media(min-width:850px){.spiritual .spiritual-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}}
 </style>
 </head>
 <body>
@@ -1075,7 +1093,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
   </div>
 
   <script>
-    const APP_VERSION = "v36.5";
+    const APP_VERSION = "v36.6";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1692,11 +1710,11 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
     function spiritualManualRows(list, label) {
       return state.spiritual[list].map((item, index) => `<div class="spiritual-manual-row${item.done ? " done" : ""}">
         <input class="check" data-action="spiritual-manual-done" data-list="${list}" data-index="${index}" type="checkbox" ${item.done ? "checked" : ""} aria-label="Mark ${label} ${index + 1} complete">
-        <div class="spiritual-fields">
+        <details class="entry-editor spiritual-entry"><summary><span class="entry-preview">${entrySummary({...item,value:item.text})}</span><span class="entry-edit-label">${item.text.trim()?"Edit":"Add"}</span></summary><div class="spiritual-fields entry-fields">
           <input class="spiritual-text" data-action="spiritual-manual-text" data-list="${list}" data-index="${index}" type="text" value="${escapeHtml(item.text)}" maxlength="200" placeholder="${label}" aria-label="${label} ${index + 1}">
           <input class="spiritual-date" data-action="spiritual-manual-date" data-list="${list}" data-index="${index}" type="date" value="${escapeHtml(item.date)}" aria-label="Date for ${label} ${index + 1}">
           ${scheduleControls(item,list,index,true)}
-        </div>
+        </div></details>
       </div>`).join("");
     }
 
@@ -1715,7 +1733,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
 
       return `<section class="panel spiritual${activeTab === "spiritual" ? " active" : ""}" data-panel="spiritual">
         <div class="section-head"><h2>Study &amp; Preparation</h2><span>Spiritual</span></div>
-        <div class="daily-items">
+        <h3 class="spiritual-section-title">Daily spiritual routine</h3><div class="daily-items">
           <label class="daily-text${dailyDone ? " done" : ""}">
             <input class="check" data-action="spiritual-daily" data-daily="text" type="checkbox" ${dailyDone ? "checked" : ""} aria-label="Mark Daily Text complete">
             <span>Daily Text</span>
@@ -1726,9 +1744,9 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
           </label>
         </div>
         <details class="spiritual-awareness-settings"><summary>Today Awareness</summary><label class="toggle-control"><input type="checkbox" data-action="spiritual-awareness" data-field="text" ${spiritual.todayAwareness.text?"checked":""}> Show incomplete Daily Text on Today</label><label class="toggle-control"><input type="checkbox" data-action="spiritual-awareness" data-field="bibleReading" ${spiritual.todayAwareness.bibleReading?"checked":""}> Show incomplete Bible Reading on Today</label></details>
-        <div class="spiritual-groups">
+        <h3 class="spiritual-section-title">Study &amp; preparation</h3><div class="spiritual-groups">
           <details class="spiritual-group" data-spiritual-group="midweek"${isOpen("midweek")}>
-            <summary><span>Midweek Meeting</span><span class="group-progress" data-progress="midweek">${midweekCompleted} of 4</span></summary>
+            <summary><span>Midweek Meeting</span><span class="group-progress" data-progress="midweek">${midweekCompleted} of 4</span><progress class="spiritual-progress" data-study-progress="midweek" max="4" value="${midweekCompleted}" aria-label="Preparation completed"></progress></summary>
             <div class="spiritual-content">
               <div class="spiritual-list">
                 ${midweekLabels.map((label, index) => spiritualFixedRow(label, "midweek", index, spiritual.midweekDone[index])).join("")}
@@ -1737,7 +1755,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
             </div>
           </details>
           <details class="spiritual-group" data-spiritual-group="sunday"${isOpen("sunday")}>
-            <summary><span>Sunday Study</span><span class="group-progress" data-progress="sunday">${sundayCompleted} of ${sundayTotal}</span></summary>
+            <summary><span>Sunday Study</span><span class="group-progress" data-progress="sunday">${sundayCompleted} of ${sundayTotal}</span><progress class="spiritual-progress" data-study-progress="sunday" max="${sundayTotal}" value="${sundayCompleted}" aria-label="Preparation completed"></progress></summary>
             <div class="spiritual-content">
               <label class="sunday-count">Number of subheadings
                 <select data-action="spiritual-sunday-count" aria-label="Number of Sunday subheadings">
@@ -1846,6 +1864,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
       }
       const progress = main.querySelector(`[data-progress="${key}"]`);
       if (progress) progress.textContent = `${completed} of ${total}`;
+      const bar=main.querySelector(`[data-study-progress="${key}"]`);if(bar){bar.max=total;bar.value=completed;}
     }
 
     function tabOrderMarkup() {
@@ -2143,7 +2162,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
         if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
         const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
-        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):null; if (target) {const editor=target.closest(".entry-editor")||target.querySelector(".entry-editor");if(editor)editor.open=true;target.scrollIntoView({block:"center",behavior:"smooth"});} else window.scrollTo({top:0,behavior:"smooth"}); }); return;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):tab==="spiritual"?main.querySelector(`[data-action="spiritual-manual-text"][data-list="${targetGroup==="upcoming"?"upcomingParts":"customActivities"}"][data-index="${targetIndex}"]`):null; if (target) {const editor=target.closest(".entry-editor")||target.querySelector(".entry-editor");if(editor)editor.open=true;target.scrollIntoView({block:"center",behavior:"smooth"});} else window.scrollTo({top:0,behavior:"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
@@ -2258,6 +2277,7 @@ nav{display:flex;align-items:center;gap:8px;overflow:visible;padding:7px 12px;to
     }, true);
 
     function refreshEntryPreview(control){
+      const spiritualEntry=control.closest(".spiritual-entry");if(spiritualEntry){const item=state.spiritual[control.dataset.list]?.[Number(control.dataset.index)];if(item){spiritualEntry.querySelector(".entry-preview").innerHTML=entrySummary({...item,value:item.text});spiritualEntry.querySelector(".entry-edit-label").textContent=item.text.trim()?"Edit":"Add";}return;}
       const row=control.closest(".modern-entry");if(!row)return;
       const i=Number(control.dataset.index),recurring=row.id.startsWith("recurring-"),section=row.id.startsWith("entry-month-")?"month":"today";
       const item=recurring?state.recurring[i]:state.tasks[section][i];if(!item)return;
