@@ -11,8 +11,9 @@
   <title>Personal Dashboard</title>
   <script>
     try {
-      const savedTheme = JSON.parse(localStorage.getItem("personal-dashboard-v1"))?.theme;
-      if (["green", "blue", "orange", "dark"].includes(savedTheme)) document.documentElement.dataset.theme = savedTheme;
+      const saved = JSON.parse(localStorage.getItem("personal-dashboard-v1"));
+      document.documentElement.dataset.theme = ["green","blue","orange"].includes(saved?.theme) ? saved.theme : "green";
+      document.documentElement.dataset.appearance = saved?.theme === "dark" || saved?.appearance === "dark" ? "dark" : "light";
     } catch { /* Use the default palette if saved appearance data is unavailable. */ }
   </script>
   <style>
@@ -77,7 +78,7 @@
       --control-shadow: 0 2px 8px rgba(112, 66, 32, .12); --focus: rgba(168, 85, 32, .4);
     }
 
-    html[data-theme="dark"] {
+    html[data-appearance="dark"] {
       color-scheme: dark;
       --ink: #edf5f0; --muted: #afc0b6; --paper: #18231e; --canvas: #101713; --line: #3a5144;
       --today: #24394a; --month: #413923; --shopping: #442e27; --spiritual: #23382f; --meals: #3a3326; --data: #2b3630;
@@ -241,8 +242,8 @@
     .attention-date { color:var(--muted); font-weight:600; }
     .attention-urgent { color:#a32424; }
     .attention-soon { color:#946018; }
-    :root[data-theme="dark"] .attention h3, :root[data-theme="dark"] .attention-urgent { color:#ff9999; }
-    :root[data-theme="dark"] .attention-soon { color:#f2bf70; }
+    :root[data-appearance="dark"] .attention h3, :root[data-appearance="dark"] .attention-urgent { color:#ff9999; }
+    :root[data-appearance="dark"] .attention-soon { color:#f2bf70; }
     .task-list { display: grid; gap: 10px; }
 
     .task {
@@ -924,7 +925,7 @@
 .today .attention h3 span{font-size:.85rem;color:var(--muted)}
 .today .attention-immediate{border-left:4px solid #b54c40}
 .today .attention-immediate h3{color:#a32424}
-:root[data-theme="dark"] .today .attention-immediate h3{color:#ff9999}
+:root[data-appearance="dark"] .today .attention-immediate h3{color:#ff9999}
 .today .attention-item{padding:10px 2px;line-height:1.4}
 .today .attention-item>span:first-child{font-weight:650}
 .today .attention-item small{font-weight:400;font-size:.85rem}
@@ -1098,7 +1099,7 @@ input:not([type="checkbox"]):not([type="file"]),select{font-size:max(16px,1rem)}
 :root{--row-tint:rgba(49,95,75,.075)}
 html[data-theme="blue"]{--row-tint:rgba(53,107,154,.075)}
 html[data-theme="orange"]{--row-tint:rgba(168,85,32,.075)}
-html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
+html[data-appearance="dark"]{--row-tint:rgba(111,193,143,.09)}
 .attention > :nth-child(even of .attention-item),
 .task-list > :nth-child(even of .modern-entry:not(.removing):not([hidden])),
 .coming-list > :nth-child(even of .coming-item:not([hidden])),
@@ -1114,6 +1115,8 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
 .planner-selected > :nth-child(even of .planner-link){background-image:linear-gradient(var(--row-tint),var(--row-tint));}
 .choice-list > .choice-row,.exercise-log-row{border-radius:6px}
 .attention-item{border-radius:4px}
+html[data-theme="blue"][data-appearance="dark"]{--ink:#edf4fc;--muted:#b1c3d6;--paper:#17232f;--canvas:#101923;--line:#3b5065;--accent:#86bce9;--on-accent:#102235;--control:#1d2c3b;--completed:#233447;--soft-line:#30465b;--control-border:#65809a;--input-border:#526c84;--button-border:#58748e;--button-surface:#213244;--switch-surface:#293e52;--accent-soft:#223b50;--today:#263e54;--data:#283a4b;--strong:#86bce9;--on-strong:#102235;--backup-border:#65809a;--app-surface:#17232f;--nav-surface:#17232f;--row-tint:rgba(134,188,233,.09);--glow:rgba(134,188,233,.08);--focus:rgba(134,188,233,.5);--section-meta:rgba(245,245,245,.75)}
+html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;--paper:#29211c;--canvas:#1b1511;--line:#584538;--accent:#e8ad79;--on-accent:#301c10;--control:#342820;--completed:#3b2e24;--soft-line:#49392d;--control-border:#93745e;--input-border:#795e4b;--button-border:#866650;--button-surface:#392b22;--switch-surface:#443326;--accent-soft:#463122;--today:#493426;--data:#403127;--strong:#e8ad79;--on-strong:#301c10;--backup-border:#93745e;--app-surface:#29211c;--nav-surface:#29211c;--row-tint:rgba(232,173,121,.09);--glow:rgba(232,173,121,.08);--focus:rgba(232,173,121,.5);--section-meta:rgba(245,245,245,.75)}
 </style>
 </head>
 <body>
@@ -1141,11 +1144,11 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
   </div>
 
   <script>
-    const APP_VERSION = "v37.1";
+    const APP_VERSION = "v37.2";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
-    const VALID_THEMES = ["green", "blue", "orange", "dark"];
+    const VALID_THEMES = ["green", "blue", "orange"];
     const THEME_LABELS = { green: "Green", blue: "Blue", orange: "Orange", dark: "Dark" };
     const THEME_COLORS = { green: "#f6f3ec", blue: "#356b9a", orange: "#984b1b", dark: "#101713" };
     const sections = [
@@ -1185,6 +1188,7 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
       exerciseLog: [],
       recurring: Array.from({length:15}, blankRecurring),
       theme: "green",
+      appearance: "light",
       hideCompletedToday: true,
       hideCompletedCongregation: true,
       choices: {
@@ -1221,10 +1225,11 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
       visibleTabs: Object.fromEntries(configurableTabs.map(tab => [tab.id, true]))
     };
 
+    function normalizeAppearance(candidate) { return {theme: VALID_THEMES.includes(candidate?.theme) ? candidate.theme : "green", appearance: candidate?.theme === "dark" || candidate?.appearance === "dark" ? "dark" : "light"}; }
     function normalizedState(candidate) {
       const fresh = structuredClone(defaults);
       if (!candidate || typeof candidate !== "object") return fresh;
-      if (VALID_THEMES.includes(candidate.theme)) fresh.theme = candidate.theme;
+      Object.assign(fresh, normalizeAppearance(candidate));
       if (Array.isArray(candidate.recurring)) fresh.recurring = fresh.recurring.map((blank,i) => {
         const item = candidate.recurring[i]; if (!item || typeof item !== "object") return blank;
         const date = validRecurringDate(item.date) ? item.date : "";
@@ -1397,7 +1402,8 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
     function applyTheme(theme) {
       const safeTheme = VALID_THEMES.includes(theme) ? theme : "green";
       document.documentElement.dataset.theme = safeTheme;
-      document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[safeTheme];
+      document.documentElement.dataset.appearance = state.appearance;
+      document.querySelector('meta[name="theme-color"]').content = state.appearance === "dark" ? ({green:"#101713",blue:"#101923",orange:"#1b1511"})[safeTheme] : THEME_COLORS[safeTheme];
     }
 
     function escapeHtml(value) {
@@ -1938,16 +1944,16 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
             </div>
           </details>
           <h3 class="settings-heading">Personalization</h3><details class="data-group appearance-data">
-            <summary><span>Appearance</span><span class="group-progress" id="appearanceTheme">${THEME_LABELS[state.theme]}</span></summary>
+            <summary><span>Appearance</span><span class="group-progress" id="appearanceTheme">${THEME_LABELS[state.theme]} · ${state.appearance==="dark"?"Dark":"Light"}</span></summary>
             <div class="data-group-content">
-              <p class="helper">Choose a color theme. The selection applies immediately and is saved with this dashboard.</p>
+              <p class="helper">Choose color and light or dark appearance independently. Both are saved.</p>
               <div class="theme-options" role="group" aria-label="Appearance theme">
                 ${VALID_THEMES.map(theme => `<button class="theme-option" data-action="theme-select" data-theme="${theme}" type="button" aria-pressed="${state.theme === theme}">
                   <span class="theme-swatch swatch-${theme}" aria-hidden="true"></span>
                   <span>${THEME_LABELS[theme]}</span>
                   <span class="theme-selected" aria-hidden="true">✓</span>
                 </button>`).join("")}
-              </div>
+              </div><h3>Appearance mode</h3><div class="theme-options" role="group" aria-label="Appearance mode">${["light","dark"].map(mode=>`<button class="theme-option" type="button" data-action="appearance-select" data-mode="${mode}" aria-pressed="${state.appearance===mode}">${mode==="light"?"Light":"Dark"}</button>`).join("")}</div>
             </div>
           </details>
           <details class="data-group visibility-data">
@@ -2236,16 +2242,16 @@ html[data-theme="dark"]{--row-tint:rgba(111,193,143,.09)}
         await exportBackup();
         return;
       }
-      if (action === "theme-select") {
-        if (!VALID_THEMES.includes(theme)) return;
-        state.theme = theme;
-        applyTheme(theme);
+      if (action === "theme-select" || action === "appearance-select") {
+        if(action==="theme-select"){if(!VALID_THEMES.includes(theme))return;state.theme=theme;}else{if(!["light","dark"].includes(mode))return;state.appearance=mode;}
+        applyTheme(state.theme);
         save();
         main.querySelectorAll('[data-action="theme-select"]').forEach(option => {
-          option.setAttribute("aria-pressed", String(option.dataset.theme === theme));
+          option.setAttribute("aria-pressed", String(option.dataset.theme === state.theme));
         });
         const label = document.getElementById("appearanceTheme");
-        if (label) label.textContent = THEME_LABELS[theme];
+        main.querySelectorAll('[data-action="appearance-select"]').forEach(option=>option.setAttribute("aria-pressed",String(option.dataset.mode===state.appearance)));
+        if(label)label.textContent=THEME_LABELS[state.theme]+" · "+(state.appearance==="dark"?"Dark":"Light");
         return;
       }
       if (action === "shopping-alphabetize") {
