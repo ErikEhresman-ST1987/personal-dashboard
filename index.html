@@ -943,6 +943,27 @@
 .today .task{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.today .task{transition:none}}
+
+.modern-entry.task:not(.removing){max-height:none;align-items:start}
+.modern-entry.task>.check{margin-top:8px}
+.modern-entry .entry-editor{min-width:0}
+.modern-entry .entry-editor>summary{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;list-style:none}
+.modern-entry .entry-editor>summary::-webkit-details-marker{display:none}
+.entry-preview{display:grid;gap:5px;min-width:0;flex:1}
+.entry-title{font-size:1.12rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.entry-date{font-size:.95rem;line-height:1.4;color:var(--ink)}
+.entry-meta{font-size:.88rem;color:var(--muted);overflow-wrap:anywhere}
+.entry-edit-label{font-size:.9rem;font-weight:650;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;display:grid;place-items:center;color:var(--ink)}
+.entry-editor[open] .entry-edit-label{background:var(--control)}
+.entry-fields{display:grid;gap:8px;padding-top:10px}
+.modern-entry .entry-fields input,.modern-entry .entry-fields select,.modern-entry .congregation-subtask input[type=text]{font-size:1rem;min-height:44px;max-width:100%;min-width:0}
+.modern-entry .task-schedule{display:flex;flex-wrap:wrap;gap:8px}
+.modern-entry .task-schedule label{flex:1 1 125px;min-width:0}
+.modern-entry .task-schedule input,.modern-entry .task-schedule select{width:100%}
+.modern-entry.done .entry-title{text-decoration:line-through}
+.modern-entry .congregation-subtasks summary{font-size:.95rem;color:var(--ink)}
+.modern-entry .recurring-actions{margin-top:10px}
+@media(prefers-reduced-motion:reduce){.modern-entry{transition:none}}
 </style>
 </head>
 <body>
@@ -970,7 +991,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v36.0";
+    const APP_VERSION = "v36.1";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1356,6 +1377,12 @@
       const data=`data-action="schedule-extra" data-list="${key}" data-index="${i}"`;
       return `<div class="task-schedule">${includeTime?`<label>Time<input type="time" class="coming-date" ${data} data-field="time" value="${escapeHtml(item.time||"")}"></label>`:""}<label>Duration<select ${data} data-field="duration"><option value="0">Not set</option>${scheduleDurations.map(n=>`<option value="${n}" ${item.duration===n?"selected":""}>${n} min</option>`).join("")}</select></label><label>Category<select ${data} data-field="category">${scheduleCategories.map(c=>`<option ${c===(item.category|| (["month","upcomingParts","customActivities"].includes(key)?"Congregation":"Other"))?"selected":""}>${c}</option>`).join("")}</select></label></div>`;
     }
+    function entrySummary(item,recurring=false){
+      const date=item.date&&validRecurringDate(item.date)?new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date(item.date+"T12:00:00")):"No date set";
+      const time=item.time&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.time)?plannerTime(plannerMinutes(item.time)):"";
+      const meta=[recurring?(item.repeat==="monthly"?"Monthly":"Weekly"):"",item.duration?item.duration+" min":"",item.category&&item.category!=="Other"?item.category:""].filter(Boolean).join(" · ");
+      return `<span class="entry-title">${escapeHtml((recurring?item.text:item.value).trim()||"Add a task")}</span><span class="entry-date">${recurring?"Next: ":""}${escapeHtml(date+(time?" · "+time:""))}</span>${meta?`<span class="entry-meta">${escapeHtml(meta)}</span>`:""}`;
+    }
     function taskMarkup(section, task, index) {
       const id = section.id;
       const day = section.days?.[index];
@@ -1366,14 +1393,15 @@
           </select>`
         : `<input class="task-control" data-action="task-value" data-section="${id}" data-index="${index}" type="text" value="${escapeHtml(task.value)}" placeholder="Enter a task…" aria-label="${section.title} task ${index + 1}">`;
 
-      return `<div class="task${task.done ? " done" : ""}">
+      return `<div class="task modern-entry${task.done ? " done" : ""}" id="entry-${id}-${index}">
         <input class="check" data-action="task-done" data-section="${id}" data-index="${index}" type="checkbox" ${task.done ? "checked" : ""} aria-label="Mark ${section.title} task ${index + 1} complete">
         <div class="task-body">
           ${day ? `<span class="day-label">${day}</span>` : ""}
-          ${field}
+          <details class="entry-editor"><summary><span class="entry-preview">${entrySummary(task)}</span><span class="entry-edit-label">${task.value.trim()?"Edit":"Add"}</span></summary><div class="entry-fields">${field}
           <div class="task-schedule">${["date","time"].map(field => `<label><span>${field === "date" ? "Date" : "Time"}</span><input class="coming-date" type="${field}" data-action="task-schedule" data-section="${id}" data-index="${index}" data-field="${field}" value="${escapeHtml(task[field])}" aria-label="${field} for ${section.title} task ${index+1}"></label>`).join("")}</div>
           ${scheduleControls(task,id,index)}
-          ${id === "month" ? `<details class="congregation-subtasks"><summary>Subtasks</summary>${task.subtasks.map((sub, j) => `<label class="congregation-subtask"><input class="check" type="checkbox" data-action="subtask-done" data-index="${index}" data-sub="${j}" ${sub.done ? "checked" : ""} aria-label="Complete subtask ${j+1} of task ${index+1}"><input class="task-control" type="text" data-action="subtask-value" data-index="${index}" data-sub="${j}" value="${escapeHtml(sub.value)}" placeholder="Optional subtask ${j+1}" aria-label="Subtask ${j+1} of task ${index+1}"></label>`).join("")}</details>` : ""}
+          </div></details>
+          ${id === "month" ? `<details class="congregation-subtasks"${task.subtasks.some(x=>x.value.trim())?" open":""}><summary>Subtasks · ${task.subtasks.filter(x=>x.value.trim()&&x.done).length}/${task.subtasks.filter(x=>x.value.trim()).length}</summary>${task.subtasks.map((sub, j) => `<label class="congregation-subtask"><input class="check" type="checkbox" data-action="subtask-done" data-index="${index}" data-sub="${j}" ${sub.done ? "checked" : ""} aria-label="Complete subtask ${j+1} of task ${index+1}"><input class="task-control" type="text" data-action="subtask-value" data-index="${index}" data-sub="${j}" value="${escapeHtml(sub.value)}" placeholder="Optional subtask ${j+1}" aria-label="Subtask ${j+1} of task ${index+1}"></label>`).join("")}</details>` : ""}
         </div>
       </div>`;
     }
@@ -1860,7 +1888,7 @@
       return localDateKey(next);
     }
     function recurringMarkup() {
-      return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item" id="recurring-${i}"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div>${scheduleControls(item,"recurring",i)}<div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
+      return `<section class="panel active" data-panel="recurring"><div class="section-head"><h2>Recurring</h2><span>15 items</span></div><p>Complete an occurrence to advance its date.</p><div class="task-list">${state.recurring.map((item,i)=>`<div class="recurring-item modern-entry" id="recurring-${i}"><details class="entry-editor"><summary><span class="entry-preview">${entrySummary(item,true)}</span><span class="entry-edit-label">${item.text.trim()?"Edit":"Add"}</span></summary><div class="entry-fields"><label>Task ${i+1}<input type="text" data-action="recurring-text" data-index="${i}" value="${escapeHtml(item.text)}" placeholder="Recurring task"></label><div class="task-schedule"><label>Next date<input class="coming-date" type="date" data-action="recurring-edit" data-field="date" data-index="${i}" value="${escapeHtml(item.date)}"></label><label>Time<input class="coming-date" type="time" data-action="recurring-edit" data-field="time" data-index="${i}" value="${escapeHtml(item.time)}"></label><label>Repeat<select data-action="recurring-edit" data-field="repeat" data-index="${i}"><option value="weekly" ${item.repeat==="weekly"?"selected":""}>Weekly</option><option value="monthly" ${item.repeat==="monthly"?"selected":""}>Monthly</option></select></label></div>${scheduleControls(item,"recurring",i)}</div></details><div class="recurring-actions"><label class="toggle-control"><input type="checkbox" data-action="recurring-complete" data-index="${i}"> Complete occurrence</label><button class="task-clear" type="button" data-action="recurring-delete" data-index="${i}">Clear</button></div></div>`).join("")}</div></section>`;
     }
     function weekStart(date=new Date()) {return dateKeyOffset(-((date.getDay()+6)%7),date);}
     function exerciseTypes(){return ["Outdoor Walk","Treadmill","Cycling","Swimming","Running","Strength Training"];}
@@ -2013,7 +2041,7 @@
         if (tab === "spiritual" && button.dataset.group) { state.spiritual.openGroups[button.dataset.group] = true; save(); }
         if (tab === "today" && button.dataset.group === "coming") { state.comingUpOpen = true; save(); }
         const targetIndex = button.dataset.index, targetGroup = button.dataset.group;
-        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):null; if (target) target.scrollIntoView({block:"center",behavior:"smooth"}); else window.scrollTo({top:0,behavior:"smooth"}); }); return;
+        render(); requestAnimationFrame(() => { const target = tab === "today" ? main.querySelector(`[data-action="${targetGroup === "coming" ? "coming-text" : "task-value"}"][data-index="${targetIndex}"]`) : ["recurring","exercise"].includes(tab) ? document.getElementById(tab+"-"+targetIndex) : tab==="month"?main.querySelector(`[data-action="task-value"][data-index="${targetIndex}"]`):null; if (target) {const editor=target.closest(".entry-editor")||target.querySelector(".entry-editor");if(editor)editor.open=true;target.scrollIntoView({block:"center",behavior:"smooth"});} else window.scrollTo({top:0,behavior:"smooth"}); }); return;
       }
       if (action === "clear-main-completed" || action === "clear-coming-completed") {
         const section = button.dataset.section;
@@ -2127,6 +2155,14 @@
       save();
     }, true);
 
+    function refreshEntryPreview(control){
+      const row=control.closest(".modern-entry");if(!row)return;
+      const i=Number(control.dataset.index),recurring=row.id.startsWith("recurring-"),section=row.id.startsWith("entry-month-")?"month":"today";
+      const item=recurring?state.recurring[i]:state.tasks[section][i];if(!item)return;
+      const preview=row.querySelector(".entry-preview");if(preview)preview.innerHTML=entrySummary(item,recurring);
+      const label=row.querySelector(".entry-edit-label");if(label)label.textContent=(recurring?item.text:item.value).trim()?"Edit":"Add";
+      const sub=row.querySelector(".congregation-subtasks summary");if(sub)sub.textContent="Subtasks · "+item.subtasks.filter(x=>x.value.trim()&&x.done).length+"/"+item.subtasks.filter(x=>x.value.trim()).length;
+    }
     main.addEventListener("change", async event => {
       const control = event.target;
       const { action, section, index, store, group, list, tab, daily } = control.dataset;
@@ -2370,6 +2406,8 @@
       }
     });
 
+    main.addEventListener("change",event=>refreshEntryPreview(event.target));
+    main.addEventListener("input",event=>refreshEntryPreview(event.target));
     render();
     setInterval(() => { if(document.visibilityState==="visible"){if(activeTab==="today")refreshAttention();if(activeTab==="planner")refreshPlannerClock();} }, 60000);
 
