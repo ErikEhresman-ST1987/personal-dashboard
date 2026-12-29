@@ -13,9 +13,21 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 - Add one coherent improvement at a time, then test it through normal use.
 - Avoid automatic clearing, moving, hiding, or reinterpretation unless explicitly designed and approved.
 
-## Current application — v35.8
+## START HERE — Current continuity checkpoint (2026-12-29)
 
-Current-state descriptions below take precedence over historical release notes. Latest committed build and cache verified against source on 2026-12-10.
+**Current committed baseline: v37.3.** Source and service-worker cache (personal-dashboard-v37.3) re-fetched and matched. This checkpoint takes precedence over older release notes and historical checkpoints. UI-01–UI-09 accepted at v37.0 (seven operator checks including offline reopening and backup export); UI-10 and UI-11 subsequently accepted. UI-12 committed, eight isolated store-awareness tests passed; operator acceptance, full migration/restore regression and independent live deployment verification remain pending. No next increment has been specified or approved.
+
+**Development approach:** This is the operator's most-used personal application, used throughout the day on iPhone. Phone-first acceptance, iPad secondary. Preserve calm visual identity, local-first ownership, existing workflows and data. Read current Module Library authoritative development principles, UI design method and relevant components before planning. Use small meaningful increments, operator approval for consequential changes, implementation and verification, then real-device feedback. Prefer Instant-compatible decomposition. If GitHub execution fails, consult documented Module Library workaround rather than repeatedly retrying blindly.
+
+**Current feature baseline:** Today: ten tasks, five Coming Up entries, grouped overdue/today/one-week/two-week attention with source navigation, daily spiritual and optional meal awareness. Recurring: fifteen weekly/monthly slots, one occurrence advanced per completion. Congregation: fifteen main tasks with three independent subtasks each. Weekly Planner: seven days, 12-hour labels, standing work/lunch and overrides, occupied interval union, available time, live NOW and remaining minutes, date-specific Flexible Focus. Exercise: six quick activity types, optional minutes, multiple entries per day, weekly review/history/backdated entry; no exercise-generated planner/attention entries. Shopping: ten stores, 100 reusable items each, visibility, quantities, purchase and finish-trip workflow; visible stores with outstanding groceries highlighted with remaining counts and total stores to visit; active outline independent. Meals: rolling seven-day dinner/prep, optional Today awareness and shared completion. Spiritual: daily text/reading, study preparation, dated parts/custom activities. Data: collapsed settings, backup/restore, version/check updates, tab visibility/order, reusable lists, ten store editors. Three colors (green/blue/orange) independently combined with light/dark; adaptive alternating row tint. Native expandable entry editors and responsive layout retained.
+
+**Engineering anchors:** index.html contains inline CSS/JS, active-panel rendering and delegated events. normalizedState() migrates defaults; storage key personal-dashboard-v1 and backup format 1 must remain stable. theme and appearance independent; legacy dark migrates to green/dark. exerciseLog supersedes legacy routines retained for compatibility. Shopping expansion preserves existing indices, new stores hidden. outstandingStoreItems(), storesToVisit(), refreshStoreAwareness() derive trip status; no new persisted trip status. Preserve current behavior unless explicitly approved. Version and cache synchronized on releases. Do not uninstall or clear browser data to update. No cloud sync or new dependencies. Actual restore replaces data; use synthetic backups for tests.
+
+**Next session:** Read this checkpoint and live source, confirm v37.3 operator feedback, then discuss the next user-requested improvement. No outstanding modernization roadmap items. Historical release records below remain evidence, not instructions to reimplement features. Module Library case study: ui/CASE-STUDY-PERSONAL-DASHBOARD.md. Live app: https://erikehresman-st1987.github.io/personal-dashboard/
+
+## Historical application overview — v35.8
+
+The following overview is retained for historical context. The START HERE checkpoint above and live source supersede it.
 
 ### Today
 
