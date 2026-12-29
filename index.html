@@ -1117,6 +1117,12 @@ html[data-appearance="dark"]{--row-tint:rgba(111,193,143,.09)}
 .attention-item{border-radius:4px}
 html[data-theme="blue"][data-appearance="dark"]{--ink:#edf4fc;--muted:#b1c3d6;--paper:#17232f;--canvas:#101923;--line:#3b5065;--accent:#86bce9;--on-accent:#102235;--control:#1d2c3b;--completed:#233447;--soft-line:#30465b;--control-border:#65809a;--input-border:#526c84;--button-border:#58748e;--button-surface:#213244;--switch-surface:#293e52;--accent-soft:#223b50;--today:#263e54;--data:#283a4b;--strong:#86bce9;--on-strong:#102235;--backup-border:#65809a;--app-surface:#17232f;--nav-surface:#17232f;--row-tint:rgba(134,188,233,.09);--glow:rgba(134,188,233,.08);--focus:rgba(134,188,233,.5);--section-meta:rgba(245,245,245,.75)}
 html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;--paper:#29211c;--canvas:#1b1511;--line:#584538;--accent:#e8ad79;--on-accent:#301c10;--control:#342820;--completed:#3b2e24;--soft-line:#49392d;--control-border:#93745e;--input-border:#795e4b;--button-border:#866650;--button-surface:#392b22;--switch-surface:#443326;--accent-soft:#463122;--today:#493426;--data:#403127;--strong:#e8ad79;--on-strong:#301c10;--backup-border:#93745e;--app-surface:#29211c;--nav-surface:#29211c;--row-tint:rgba(232,173,121,.09);--glow:rgba(232,173,121,.08);--focus:rgba(232,173,121,.5);--section-meta:rgba(245,245,245,.75)}
+.shopping .stores-to-visit{margin:4px 0 8px;font-weight:700;color:var(--ink)}
+.shopping .store-button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:var(--control);color:var(--ink);border:1px solid var(--line)}
+.shopping .store-button.store-needed{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
+.shopping .store-button[aria-pressed="true"]{outline:2px solid var(--strong);outline-offset:1px}
+.shopping .store-remaining{font-size:.75rem;color:var(--accent);font-weight:700}
+.shopping .store-remaining:empty{display:none}
 </style>
 </head>
 <body>
@@ -1144,7 +1150,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
   </div>
 
   <script>
-    const APP_VERSION = "v37.2";
+    const APP_VERSION = "v37.3";
     const STORAGE_KEY = "personal-dashboard-v1";
     const BACKUP_APP_ID = "personal-dashboard";
     const BACKUP_FORMAT_VERSION = 1;
@@ -1200,7 +1206,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
         month: Array.from({ length: 15 }, () => ({ done: false, kind: "text", value: "", date: "", time: "", subtasks: Array.from({length: 3}, () => ({done: false, value: ""})) }))
       },
       shopping: {
-        stores: Array.from({ length: 6 }, (_, index) => blankStore(index)),
+        stores: Array.from({ length: 10 }, (_, index) => blankStore(index)),
         activeStore: 0,
         mode: "prepare",
         hidePurchased: false
@@ -1699,6 +1705,20 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
       return storeItems(store).filter(item => store.selected[item.index]);
     }
 
+    function outstandingStoreItems(store) {
+      return selectedStoreItems(store).filter(item=>!store.purchased[item.index]).length;
+    }
+    function storesToVisit(stores) { return stores.filter(store=>store.visible&&outstandingStoreItems(store)>0).length; }
+    function refreshStoreAwareness() {
+      const stores=state.shopping.stores;
+      const summary=document.getElementById("storesToVisit");
+      if(summary)summary.textContent=storesToVisit(stores)+" stores to visit";
+      main.querySelectorAll(".store-button").forEach(button=>{
+        const store=stores[Number(button.dataset.store)],count=outstandingStoreItems(store);
+        button.classList.toggle("store-needed",count>0);
+        button.querySelector(".store-remaining").textContent=count?count+" remaining":"";
+      });
+    }
     function shoppingMarkup() {
       const { stores, activeStore, mode, hidePurchased } = state.shopping;
       if (!stores.some(store => store.visible)) return `<section class="panel shopping active" data-panel="shopping"><div class="section-head"><h2>Shopping</h2></div><p class="empty-state">No stores are visible. Show a store in Data → Shopping Stores.</p></section>`;
@@ -1730,11 +1750,11 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
       return `<section class="panel shopping${activeTab === "shopping" ? " active" : ""}" data-panel="shopping">
         <div class="section-head"><h2>Shopping</h2><span id="shoppingProgress">${progress}</span></div>
         <div class="shopping-toolbar"><div class="shopping-store-heading">${escapeHtml(name)}</div>
-          <div class="store-tabs" aria-label="Stores">
+          <p class="stores-to-visit" id="storesToVisit" role="status">${storesToVisit(stores)} stores to visit</p><div class="store-tabs" aria-label="Stores">
             ${stores.map((item, index) => {
               if (!item.visible) return "";
-              const count = selectedStoreItems(item).length;
-              return `<button class="store-button" data-action="shopping-store" data-store="${index}" aria-pressed="${index === activeStore}">${escapeHtml(storeDisplayName(item, index))}${count ? ` (${count})` : ""}</button>`;
+              const count = outstandingStoreItems(item);
+              return `<button class="store-button${count?" store-needed":""}" data-action="shopping-store" data-store="${index}" aria-pressed="${index === activeStore}"><span>${escapeHtml(storeDisplayName(item,index))}</span><small class="store-remaining">${count?count+" remaining":""}</small></button>`;
             }).join("")}
           </div>
           <div class="mode-switch" aria-label="Shopping mode">
@@ -1990,7 +2010,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
             </div>
           </details>
           <h3 class="shopping-data-heading">Shopping Stores</h3>
-          <p class="helper">Rename each of six stores, choose whether to show it in Shopping, and maintain up to 100 reusable items. Hiding a store preserves its data.</p>
+          <p class="helper">Rename each of ten stores, choose whether to show it in Shopping, and maintain up to 100 reusable items. Hiding a store preserves its data.</p>
           ${state.shopping.stores.map((store, storeIndex) => {
             const itemCount = storeItems(store).length;
             return `<details class="store-data-group">
@@ -2473,6 +2493,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
         const selected = selectedStoreItems(currentStore);
         const purchased = selected.reduce((count, item) => count + (currentStore.purchased[item.index] ? 1 : 0), 0);
         document.getElementById("shoppingProgress").textContent = `${purchased} of ${selected.length}`;
+        refreshStoreAwareness();
         const bar=document.getElementById("tripProgress");if(bar){bar.max=Math.max(1,selected.length);bar.value=purchased;document.getElementById("tripRemaining").textContent=`${selected.length-purchased} remaining`;}
         if (state.shopping.hidePurchased && control.checked) {
           requestAnimationFrame(() => row.classList.add("removing"));
