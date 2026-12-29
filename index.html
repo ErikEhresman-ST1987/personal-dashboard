@@ -1124,7 +1124,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
 .shopping .store-remaining{font-size:.75rem;color:var(--accent);font-weight:700}
 .shopping .store-remaining:empty{display:none}
 
-.planner-modern .compact-week-day{grid-template-columns:76px minmax(0,1fr);min-height:44px;padding:5px 8px;gap:3px 7px}
+.planner-modern .compact-week-day{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:44px;padding:5px 8px;gap:3px 7px}
 .compact-week-date{font-size:.8rem;line-height:1.2;grid-row:span 2}
 .compact-today-label{display:block;font-size:.68rem;color:var(--strong);font-weight:700}
 .planner-modern .compact-week-day.actual-today{border-left:4px solid var(--strong)}
@@ -1134,10 +1134,10 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
 .compact-week-axis>div>span{position:absolute;transform:translateX(-50%)}
 .compact-week-axis>div>span:first-child{transform:none}
 .compact-week-axis>div>span:last-child{transform:translateX(-100%)}
-.planner-modern .compact-week-bar{background:var(--paper);height:13px;overflow:visible;box-shadow:inset 0 0 0 1px var(--line)}
+.planner-modern .compact-week-bar{position:relative;display:block;background:var(--paper);height:13px;overflow:visible;box-shadow:inset 0 0 0 1px var(--line)}
 .compact-week-elapsed{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.24);pointer-events:none}
-.compact-week-bar .planner-bar-now{z-index:2;background:#e64b43;width:3px;height:21px;top:-4px}
-.compact-week-key{font-size:.72rem;gap:5px 10px;flex-wrap:wrap}
+.compact-week-bar .planner-bar-now{position:absolute;z-index:2;background:#e64b43;width:3px;height:21px;top:-4px}
+.compact-week-key{display:flex;font-size:.72rem;gap:5px 10px;flex-wrap:wrap}
 .compact-week-key span:nth-child(1){color:#278f91}.compact-week-key span:nth-child(2){color:#737d8c}.compact-week-key span:nth-child(3){color:#b58a38}.compact-week-key span:nth-child(4){color:#357da1}.compact-week-key span:nth-child(5){color:#7954a5}
 </style>
 </head>
@@ -2169,7 +2169,7 @@ html[data-theme="orange"][data-appearance="dark"]{--ink:#f8eee6;--muted:#d1bdae;
       return `<div class="compact-week-axis"><span></span><div>${ticks.map(n=>`<span style="left:${pos(n)}%">${plannerTime(n).replace(":00","").replace(" ","")}</span>`).join("")}</div></div>`+week.map((w,i)=>{
         const isToday=w.date===today,personal=w.gaps.filter(g=>!g.lunch),lunch=w.gaps.filter(g=>g.lunch),sum=(g,n)=>g.reduce((a,x)=>a+remainingGap(x.start,x.end,n),0);
         const now=isToday?plannerClock():w.lo,done=w.items.filter(x=>x.done).length;
-        return `<button class="weekly-day compact-week-day${isToday?" actual-today":""}" data-action="planner-day" data-index="${i}" aria-pressed="${i===plannerDay}" ${isToday?'aria-current="date"':""}><span class="compact-week-date"><strong>${w.day.slice(0,3)}</strong> ${shortDateLabel(w.date)}${isToday?'<span class="compact-today-label">Today</span>':""}</span><span class="weekly-bar compact-week-bar">${w.gaps.map(g=>segment(g.start,g.end,g.focus?"#7954a5":g.lunch?"#b58a38":"#278f91")).join("")}${w.blocks.map(x=>segment(Math.max(w.lo,x.start),Math.min(w.hi,x.end),x.work?"#737d8c":"#357da1",x.done)).join("")}<span class="compact-week-elapsed" data-week-elapsed="${w.date}" data-lo="${lo}" data-hi="${hi}" hidden></span><span class="planner-bar-now" data-clock-date="${w.date}" data-clock-lo="${lo}" data-clock-hi="${hi}" hidden></span></span><small><span data-week-free="${w.date}" data-personal="${personal.map(g=>g.start+":"+g.end).join(",")}" data-lunch="${lunch.map(g=>g.start+":"+g.end).join(",")}">${weekDuration(sum(personal,now))} personal${isToday?" left":""}${sum(lunch,now)?" · "+weekDuration(sum(lunch,now))+" lunch":""}</span>${w.items.length?" · "+done+"/"+w.items.length+" done":""}${w.conflict?" · ⚠ Overlap":""}</small></button>`;
+        return `<button class="weekly-day compact-week-day${isToday?" actual-today":""}" data-action="planner-day" data-index="${i}" aria-pressed="${i===plannerDay}" ${isToday?'aria-current="date"':""}><span class="compact-week-date"><strong>${w.day.slice(0,3)}</strong> ${shortDateLabel(w.date)}${isToday?'<span class="compact-today-label">Today</span>':""}</span><span class="weekly-bar compact-week-bar">${w.gaps.map(g=>segment(g.start,g.end,g.focus?"#7954a5":g.lunch?"#b58a38":"#278f91")).join("")}${w.blocks.map(x=>x.duration?segment(Math.max(w.lo,x.start),Math.min(w.hi,x.end),x.work?"#737d8c":"#357da1",x.done):`<span style="position:absolute;left:${pos(x.start)}%;width:2px;height:100%;background:#357da1"></span>`).join("")}<span class="compact-week-elapsed" data-week-elapsed="${w.date}" data-lo="${lo}" data-hi="${hi}" hidden></span><span class="planner-bar-now" data-clock-date="${w.date}" data-clock-lo="${lo}" data-clock-hi="${hi}" hidden></span></span><small><span data-week-free="${w.date}" data-personal="${personal.map(g=>g.start+":"+g.end).join(",")}" data-lunch="${lunch.map(g=>g.start+":"+g.end).join(",")}">${weekDuration(sum(personal,now))} personal${isToday?" left":""}${sum(lunch,now)?" · "+weekDuration(sum(lunch,now))+" lunch":""}</span>${w.items.length?" · "+done+"/"+w.items.length+" done":""}${w.conflict?" · ⚠ Overlap":""}</small></button>`;
       }).join("");
     }
     function plannerMarkup(){
