@@ -15,7 +15,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 
 ## START HERE — Current continuity checkpoint (2026-12-29)
 
-**Current committed baseline: v37.3.** Source and service-worker cache (personal-dashboard-v37.3) re-fetched and matched. This checkpoint takes precedence over older release notes and historical checkpoints. UI-01–UI-09 accepted at v37.0 (seven operator checks including offline reopening and backup export); UI-10 and UI-11 subsequently accepted. UI-12 committed, eight isolated store-awareness tests passed; operator acceptance, full migration/restore regression and independent live deployment verification remain pending. No next increment has been specified or approved.
+**Current committed baseline: v37.4.** UI-13 compact weekly overview implemented; shared scale, simplified overview colors, today marker, remaining time and compact summaries. Detailed daily timeline and Flexible Focus retained. Ten isolated source/render assertions and app/service-worker syntax passed. Physical acceptance, full migration/restore and independent live deployment verification pending. UI-14 In Progress approved in principle, deferred until UI-13 acceptance.
 
 **Development approach:** This is the operator's most-used personal application, used throughout the day on iPhone. Phone-first acceptance, iPad secondary. Preserve calm visual identity, local-first ownership, existing workflows and data. Read current Module Library authoritative development principles, UI design method and relevant components before planning. Use small meaningful increments, operator approval for consequential changes, implementation and verification, then real-device feedback. Prefer Instant-compatible decomposition. If GitHub execution fails, consult documented Module Library workaround rather than repeatedly retrying blindly.
 
@@ -23,7 +23,7 @@ A calm, mobile-first personal organizer built with plain HTML, CSS, and JavaScri
 
 **Engineering anchors:** index.html contains inline CSS/JS, active-panel rendering and delegated events. normalizedState() migrates defaults; storage key personal-dashboard-v1 and backup format 1 must remain stable. theme and appearance independent; legacy dark migrates to green/dark. exerciseLog supersedes legacy routines retained for compatibility. Shopping expansion preserves existing indices, new stores hidden. outstandingStoreItems(), storesToVisit(), refreshStoreAwareness() derive trip status; no new persisted trip status. Preserve current behavior unless explicitly approved. Version and cache synchronized on releases. Do not uninstall or clear browser data to update. No cloud sync or new dependencies. Actual restore replaces data; use synthetic backups for tests.
 
-**Next session:** Read this checkpoint and live source, confirm v37.3 operator feedback, then discuss the next user-requested improvement. No outstanding modernization roadmap items. Historical release records below remain evidence, not instructions to reimplement features. Module Library case study: ui/CASE-STUDY-PERSONAL-DASHBOARD.md. Live app: https://erikehresman-st1987.github.io/personal-dashboard/
+**Next session:** Read this checkpoint and live source, confirm v37.4 operator feedback, then plan UI-14 In Progress status with protected scheduling and task persistence. No outstanding modernization roadmap items. Historical release records below remain evidence, not instructions to reimplement features. Module Library case study: ui/CASE-STUDY-PERSONAL-DASHBOARD.md. Live app: https://erikehresman-st1987.github.io/personal-dashboard/
 
 ## Historical application overview — v35.8
 
@@ -466,3 +466,8 @@ UI-10 operator accepted. Independent color and light/dark mode, six combinations
 ### v37.3 — UI-12 Expanded Shopping & Store Awareness
 
 UI-11 operator accepted. Ten stores, four new hidden slots; existing normalization preserves original slots and backup envelope. Visible stores with selected unpurchased items receive theme-aware highlight, remaining count and independent active outline. Store count excludes hidden stores. Purchase/unpurchase updates immediately; selection and finish use existing render. Eight synthetic awareness assertions and script syntax passed. Full backup migration, live deployment and physical Safari acceptance pending.
+
+
+### v37.4 — UI-13 Compact Weekly Overview
+
+Shared week scale across planning windows; compact rows, separate actual-today label and selected outline, live remaining personal/lunch time, elapsed shading, simplified overview colors including Flexible Focus, durationless activity markers and conditional overlap warning. Daily timeline, scheduling engine, focus editor, storage key and backup format unchanged. Ten isolated assertions and syntax checks passed. Full migration/restore, physical layout, offline and independent live deployment checks pending. UI-14 deferred until operator evaluation.
