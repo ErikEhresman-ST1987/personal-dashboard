@@ -450,3 +450,7 @@ Approved post-modernization visual refinement. CSS-only theme tint, filtered sib
 ### v37.2 — UI-11 Independent Color and Appearance
 
 UI-10 operator accepted. Independent color and light/dark mode, six combinations, coordinated row tint. Legacy dark migrates to green/dark; legacy colors default light. Storage key and backup envelope unchanged. Eleven isolated preference normalization/roundtrip checks and syntax passed; full state regression harness did not run (missing exercise helper). Physical rendering, actual restore and deployment pending.
+
+### v37.3 — UI-12 Expanded Shopping & Store Awareness
+
+UI-11 operator accepted. Ten stores, four new hidden slots; existing normalization preserves original slots and backup envelope. Visible stores with selected unpurchased items receive theme-aware highlight, remaining count and independent active outline. Store count excludes hidden stores. Purchase/unpurchase updates immediately; selection and finish use existing render. Eight synthetic awareness assertions and script syntax passed. Full backup migration, live deployment and physical Safari acceptance pending.
